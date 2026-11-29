@@ -187,13 +187,6 @@ byId('dl-csv').addEventListener('click', () => {
   downloadText('giveaway-payout.csv', payoutCsv(rows));
   amountState.textContent = `Saved: ${rows.length} rows of ${dogeDecimal(k)} DOGE. Open it in the wallet's Pay many to review and send.`;
 });
-byId('demo').addEventListener('click', () => {
-  listIn.value = ['@shibe_fan_01', '@moon_baker', '@very_coffee', '@such_pixel', '@wow_garden', '@doge_knits', '@rocket_rita', '@much_music', '@tiny_tipper', '@plant_doge', '@bark_bytes', '@sunny_shibe'].join('\n');
-  readList();
-  if (!seed) lock(newSeed());
-  countIn.value = '3';
-  sync();
-});
 const adv = wireDialog(byId<HTMLDialogElement>('adv-modal'), [byId('adv-open')]);
 
 /* Check a draw: seed (and count) from the link or typed in Advanced, list pasted on the page. */

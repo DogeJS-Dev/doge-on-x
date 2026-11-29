@@ -21,7 +21,6 @@ const actions = byId('actions');
 
 let quotes: Partial<Record<FiatCurrency, RateQuote>> | null = null;
 let rateFailed = false;
-let demoRate = false;
 let drawn = 0;
 
 for (const c of FIAT_CURRENCIES) curSel.append(el('option', { value: c }, c));
@@ -39,7 +38,7 @@ function currency(): FiatCurrency {
   return isFiat(curSel.value) ? curSel.value : 'USD';
 }
 
-/** The rate in use: typed by hand, live, or the demo rate. */
+/** The rate in use: typed by hand or live. */
 function rate(c: FiatCurrency): { priceE8: bigint; label: string } | null {
   const m = parseManualRate(manual.value);
   if (manual.value.trim() && m) return { priceE8: BigInt(m), label: `${formatRate(BigInt(m), c)} \u00B7 your rate` };
@@ -48,10 +47,6 @@ function rate(c: FiatCurrency): { priceE8: bigint; label: string } | null {
     const t = new Date(q.sourceTime ?? q.fetchedAt);
     const when = t.toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
     return { priceE8: BigInt(q.priceE8), label: `${formatRate(BigInt(q.priceE8), c)} \u00B7 ${RATE_SOURCE} \u00B7 ${when}` };
-  }
-  if (demoRate) {
-    const p = c === 'USD' ? 8_000_000n : c === 'EUR' ? 7_400_000n : c === 'GBP' ? 6_300_000n : c === 'CAD' ? 11_200_000n : 12_300_000n;
-    return { priceE8: p, label: `${formatRate(p, c)} \u00B7 demo rate, not live` };
   }
   return null;
 }
@@ -132,7 +127,7 @@ async function update(): Promise<void> {
   }
   const r = rate(p.currency);
   if (!r) {
-    whatState.textContent = rateFailed ? 'The live price is not available right now. Set a rate under Advanced, or try the demo.' : 'Getting the live price...';
+    whatState.textContent = rateFailed ? 'The live price is not available right now. Set a rate under Advanced, or type a rate.' : 'Getting the live price...';
     actions.hidden = true;
     return;
   }
@@ -169,11 +164,6 @@ byId('download').addEventListener('click', () => void downloadCanvas(canvas, 'pr
 const copyBtn = byId<HTMLButtonElement>('copy');
 if (!canCopyImage()) copyBtn.hidden = true;
 copyBtn.addEventListener('click', async () => flashButton(copyBtn, (await copyCanvas(canvas)) ? 'Copied' : 'Use Download instead', true));
-byId('demo').addEventListener('click', () => {
-  if (!quotes) demoRate = true;
-  what.value = (PRESETS[0] as { text: string }).text;
-  void update();
-});
 wireDialog(byId<HTMLDialogElement>('adv-modal'), [byId('adv-open')]);
 
 void (async () => {

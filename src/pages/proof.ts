@@ -1,14 +1,10 @@
 // /x/proof/ : make a proof (sign, post, paste the post link) or check one (when the link carries a proof).
-import { p2pkhAddress } from '@dogejs/core/address';
-import { encodeWif, generatePrivateKey, getPublicKey } from '@dogejs/core/keys';
-import { signMessage } from '@dogejs/core/message';
-import { getNetwork } from '@dogejs/core/networks';
 import type { SignInFields } from '@dogejs/signin/verify';
 import { decodeProblem, decodeRecord, encodeRecord, type XRecord } from '../codec.js';
 import { handleHint, parseHandle, parsePostUrl, postUrl, profileUrl } from '../handle.js';
 import { proofLink, proofPost } from '../links.js';
 import { challengeAttrs, checkProof, proofMessage, proofProblem, recordFromSignIn, type ProofCheck } from '../proof.js';
-import { addressField, BASE, byId, clear, copyWithFlash, DEMO_HANDLE, el, HOSTS, setPost, shortDate, xMark, type AddrState } from './common.js';
+import { addressField, BASE, byId, clear, copyWithFlash, DEMO_HANDLE, el, HOSTS, ROOT, setPost, shortDate, xMark, type AddrState } from './common.js';
 
 interface SigninEl extends HTMLElement {
   walletAdapter?: { name: string; description?: string; getAddress(): Promise<string>; signMessage(t: string): Promise<string> };
@@ -78,7 +74,7 @@ function showCheck(r: XRecord): void {
     'The signature proves that whoever holds this address\u2019s key wrote \u201CI am @' + r.handle + ' on X\u201D. The post on that account proves the account agrees, so tips sent here go to the person behind it.',
   );
   const actions = res.ok && r.proof?.post
-    ? el('p', { class: 'u-row xp-pad' }, el('a', { class: 'u-btn alt', href: `../t/#${encodeRecord(r)}` }, `Tip @${r.handle}`), el('a', { class: 'ap-textbtn', href: './' }, 'Make your own proof'))
+    ? el('p', { class: 'u-row xp-pad' }, el('a', { class: 'u-btn alt', href: `${ROOT}x/t/#${encodeRecord(r)}` }, `Tip @${r.handle}`), el('a', { class: 'ap-textbtn', href: './' }, 'Make your own proof'))
     : el('p', { class: 'u-row xp-pad' }, el('a', { class: 'ap-textbtn', href: './' }, 'Make your own proof'));
   check.append(
     el('section', { class: 'u-card xp-card', 'aria-labelledby': 'xp-h' },
@@ -116,7 +112,6 @@ let handle: string | null = null;
 let addr: AddrState = { ok: false };
 let signed: XRecord | null = null;
 let finished: XRecord | null = null;
-let demoKey: { wif: string; address: string } | null = null;
 
 function readHandle(): void {
   // the field already shows the @
@@ -212,44 +207,12 @@ function readUrl(): void {
   urlState.classList.add('u-ok');
   done.hidden = false;
   byId<HTMLInputElement>('proof-out').value = proofLink(finished, BASE);
-  byId<HTMLAnchorElement>('to-tip').href = `../tip/#${encodeRecord(finished)}`;
+  byId<HTMLAnchorElement>('to-tip').href = `${ROOT}x/tip/app/#${encodeRecord(finished)}`;
   byId<HTMLAnchorElement>('to-check').href = `#${encodeRecord(finished)}`;
 }
 urlIn.addEventListener('input', readUrl);
 byId('copy-proof').addEventListener('click', (e) => void copyWithFlash(e.currentTarget as HTMLElement, finished ? proofLink(finished, BASE) : ''));
 
-/** Demo: a throwaway test network key made in this page (never shown, sent or stored). */
-byId('demo').addEventListener('click', () => {
-  if (!demoKey) {
-    const net = getNetwork('testnet');
-    const k = generatePrivateKey();
-    demoKey = { wif: encodeWif(k, { network: net }), address: p2pkhAddress(getPublicKey(k), net) };
-    k.fill(0);
-  }
-  const key = demoKey;
-  signer.walletAdapter = {
-    name: 'Demo wallet',
-    description: 'A test key made in this page',
-    async getAddress() {
-      await new Promise((r) => setTimeout(r, 400));
-      return key.address;
-    },
-    async signMessage(t: string) {
-      await new Promise((r) => setTimeout(r, 300));
-      return signMessage(t, key.wif);
-    },
-  };
-  handleIn.value = DEMO_HANDLE;
-  addrIn.value = key.address;
-  readHandle();
-  addrIn.dispatchEvent(new Event('input'));
-  byId('demo-note').hidden = false;
-  byId('demo-url').hidden = false;
-});
-byId('demo-url').addEventListener('click', () => {
-  urlIn.value = `https://x.com/${DEMO_HANDLE}/status/1866000000000000042`;
-  readUrl();
-});
 
 /* ---------------- route ---------------- */
 function route(): void {

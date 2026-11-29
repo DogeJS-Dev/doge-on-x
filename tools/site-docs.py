@@ -185,7 +185,7 @@ INSTALL = ('<p>The package is <code>@dogejs/xkit</code>. It is not on npm yet: i
 SELFHOST = (f'<p>Everything is static files. The page scripts are built from <a href="{REPO}">DogeJS-Dev/doge-on-x</a>; the HTML and CSS of the pages '
             f'are in <a href="{SITE_REPO}">DogeJS-Dev/website</a> under <code>site/x/</code>.</p>'
             + code('git clone https://github.com/DogeJS-Dev/doge-on-x\ncd doge-on-x\nnpm install\nnpm run build      # dist/x-tip.js, x-t.js, x-proof.js, x-price.js, x-wow.js, x-profile.js, x-giveaway.js\nnpm test           # unit tests\nnpm run examples   # runs every example on this page and compares its output', 'Shell')
-            + '<ol><li>Copy <code>site/x/</code> from the website repository, with <code>ui.css</code>, <code>apps.css</code>, <code>styles.css</code>, <code>site.js</code>, '
+            + '<ol><li>Copy <code>site/x/</code> from the website repository (the product page of each tool is <code>x/&lt;tool&gt;/</code>, the tool itself <code>x/&lt;tool&gt;/app/</code>), with <code>ui.css</code>, <code>apps.css</code>, <code>styles.css</code>, <code>site.js</code>, '
               '<code>pay.js</code> (tip pages) and <code>signin.js</code> (proof page) from the site root, and the images the pages name.</li>'
               '<li>Put the built <code>dist/x-*.js</code> next to the pages as <code>site/x/x-*.js</code>.</li>'
               '<li>Serve the folder from any static host. Nothing else is needed: no database, no keys, no X API.</li></ol>'
@@ -369,7 +369,7 @@ def tool_page(key, shots, intro, how, use, ex, mods, faqs, extra_links):
     sections = [('d-how', 'How it works', how), ('d-use', 'Use it in your own code', INSTALL + use),
                 ('d-examples', 'Code examples', '<p>Each example runs in Node against the built package; the output is recorded from that run and checked by <code>npm run examples</code>.</p>' + ''.join(example(*e) for e in ex)),
                 ('d-ref', 'API reference', f'<p>The exports this page uses. The full list is on the <a href="../#d-ref">Doge on X developer page</a>.</p>' + ref(mods)),
-                ('d-host', 'Self-hosting', SELFHOST), ('d-faq', 'FAQ', faq(faqs)),
+                ('d-host', 'Self-hosting', SELFHOST),
                 ('d-links', 'Links', links([('Source: DogeJS-Dev/doge-on-x', REPO), ('All X tools and the full reference', '../#docs')] + extra_links))]
     return show(shots, root), docs(key, intro, sections, root)
 
@@ -438,7 +438,7 @@ def page_price():
         ph('x-price-compose', 'An illustration of a post box with the price text and the card attached.', 'Attach it to your post'),
     ], ('Price cards for developers', 'How prices are read and converted with integers only, where the rate comes from, and how the card is drawn.'),
         '<ol><li><code>parsePriceText</code> reads the item and the price, in $, C$, A$, €, £ or a currency code, with 1,234.56 or 1.234,56 and k, million or billion.</li>'
-        '<li>The rate is read from CoinGecko\'s public price endpoint by your browser, with no key, when the page opens. Under Advanced you can type your own rate. When it cannot be read, the page says so and the demo uses a fixed demo rate that is labelled on the card.</li>'
+        '<li>The rate is read from CoinGecko\'s public price endpoint by your browser, with no key, when the page opens. Under Advanced you can type your own rate. When it cannot be read, the page says so and you can type a rate under Advanced; a card made at your own rate says so.</li>'
         '<li>All money is integers: cents in, koinu out (1 DOGE = 100,000,000 koinu), rate as fiat per DOGE x 1e8, rounded half up. No floating point.</li>'
         '<li>The 1600x900 card is drawn on a canvas in the browser with the rate and time written small at the bottom; Download, Copy image, then Post on X and attach it.</li></ol>'
         + '<p>How the card renderer works: <a href="../#d-canvas">card renderer</a>.</p>',
@@ -448,7 +448,7 @@ def page_price():
          ('price-post.mjs', 'The Post on X link', 'The text the page prefills, and the composer link. The person attaches the downloaded card.')],
         ['price', 'intent', 'links'],
         [('Where does the price come from?', 'CoinGecko\'s public price endpoint, read by your browser. The card shows the rate and the time it was read.'),
-         ('Why does my card say demo rate?', 'The live rate could not be read (offline or rate-limited). Type a rate under Advanced, or try again later.'),
+         ('What if the live price cannot be read?', 'The page says so. Type a rate under Advanced and the card shows it as your rate. Try again later for the live one.'),
          ('Which currencies work?', 'US, Canadian and Australian dollars, euros and pounds.'),
          ('Why integers?', 'So that 4.50 at 0.1825 always gives the same DOGE in every browser, with no rounding surprises.')],
         [('Doge-speak maker', '../wow/'), ('Shop mode (prices at the counter)', '../../shop/')])
@@ -538,7 +538,7 @@ for key, fn in [('', page_hub), ('tip', page_tip), ('proof', page_proof), ('pric
     path = os.path.join(SITE, 'x', key, 'index.html') if key else os.path.join(SITE, 'x', 'index.html')
     shots, doc = fn()
     if key:
-        put(path, 'show', shots, '  <div class="u-wrap ap-wrap" id="tool">')
+        # round Z: the product pages hold the pictures and the FAQ now; only the docs are generated here
         put(path, 'docs', doc, PAGER)
     else:
         put(path, 'show', shots, '<section class="u-sec" id="tools"')

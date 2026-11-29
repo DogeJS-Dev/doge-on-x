@@ -175,10 +175,6 @@ shuffle.addEventListener('click', () => {
   chosen = '';
   make();
 });
-byId('demo').addEventListener('click', () => {
-  input.value = 'We launched our tiny coffee shop today and the first customer paid in Dogecoin';
-  go.click();
-});
 byId('download').addEventListener('click', () => void downloadCanvas(canvas, 'such-wow.png'));
 const copyBtn = byId<HTMLButtonElement>('copy');
 if (!canCopyImage()) copyBtn.hidden = true;

@@ -12,9 +12,10 @@ export { byId, el, clear, copyWithFlash, flashButton, wireDialog, downloadText }
 export const BASE = typeof location !== 'undefined' && location.hostname !== DOGEJS_HOST && location.protocol.startsWith('http') ? location.origin : SITE;
 /** Proofs this page accepts: signed on dogejs.com, or on this very host (local testing). */
 export const HOSTS: string[] = typeof location !== 'undefined' && location.host !== DOGEJS_HOST && location.host ? [DOGEJS_HOST, location.host] : [DOGEJS_HOST];
-/** Path from this page to the site root (pages are /x/ and /x/<tool>/). */
+/** Path from this page to the site root (pages are /x/, /x/<tool>/ and /x/<tool>/app/). */
 export const ROOT = (() => {
   if (typeof location === 'undefined') return '../../';
+  if (/\/x\/[a-z]+\/app\/$/.test(location.pathname)) return '../../../';
   return /\/x\/[a-z]+\/$/.test(location.pathname) ? '../../' : '../';
 })();
 export const img = (name: string): string => `${ROOT}images/${name}`;

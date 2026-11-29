@@ -171,8 +171,4 @@ photoIn.addEventListener('change', async () => {
 
 byId('dl-header').addEventListener('click', () => void downloadCanvas(head, 'x-header-dogecoin.png'));
 byId('dl-avatar').addEventListener('click', () => void downloadCanvas(av, 'avatar-dogecoin.png'));
-byId('demo').addEventListener('click', () => {
-  handleIn.value = 'dogejs_demo';
-  readHandle();
-});
 readHandle();

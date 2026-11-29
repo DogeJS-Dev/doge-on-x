@@ -1,9 +1,9 @@
 // /x/tip/ : make a tip link for an X profile. Everything stays in the browser.
 import { decodeLink, decodeRecord, encodeRecord, type XRecord } from '../codec.js';
 import { handleHint, parseHandle, sameHandle } from '../handle.js';
-import { bioLine, pinnedPost, tipLink, PAGES } from '../links.js';
+import { bioLine, pinnedPost, tipLink } from '../links.js';
 import { checkProof, hasProofBadge } from '../proof.js';
-import { addressField, BASE, byId, copyWithFlash, DEMO_ADDRESS, DEMO_HANDLE, HOSTS, setPost, wireDialog, type AddrState } from './common.js';
+import { addressField, BASE, byId, copyWithFlash, HOSTS, ROOT, setPost, wireDialog, type AddrState } from './common.js';
 
 const handleIn = byId<HTMLInputElement>('handle');
 const handleState = byId('handle-state');
@@ -17,7 +17,6 @@ const post = byId<HTMLAnchorElement>('post');
 const preview = byId<HTMLAnchorElement>('preview');
 const nudge = byId<HTMLAnchorElement>('nudge');
 const proven = byId('proven');
-const demoTag = byId('demo-tag');
 
 let addr: AddrState = { ok: false };
 let handle: string | null = null;
@@ -90,11 +89,10 @@ function render(): void {
   const full = tipLink(current, BASE);
   preview.href = full;
   setPost(post, { text: pinnedPost(), url: full });
-  nudge.href = `${PAGES.proof.replace('/x/', '../')}#${encodeRecord(plain)}`;
+  nudge.href = `${ROOT}x/proof/app/#${encodeRecord(plain)}`;
   const badge = hasProofBadge(current, HOSTS);
   proven.hidden = !badge;
   nudge.closest('p')!.hidden = badge;
-  demoTag.hidden = !(addr.address === DEMO_ADDRESS);
 }
 
 addr = { ok: false };
@@ -112,13 +110,6 @@ create.addEventListener('click', () => {
   render();
   result.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
   byId('h-res').focus({ preventScroll: true });
-});
-byId('demo').addEventListener('click', () => {
-  handleIn.value = DEMO_HANDLE;
-  addrIn.value = DEMO_ADDRESS;
-  readHandle();
-  addrIn.dispatchEvent(new Event('input'));
-  create.click();
 });
 byId('copy-bio').addEventListener('click', (e) => void copyWithFlash(e.currentTarget as HTMLElement, bioOut.value));
 byId('copy-link').addEventListener('click', (e) => void copyWithFlash(e.currentTarget as HTMLElement, current ? tipLink(current, BASE) : ''));

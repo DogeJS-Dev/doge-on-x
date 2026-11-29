@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Pages: each tool now has a product page (`/x/<tool>/`) and the tool itself at `/x/<tool>/app/`; old links with `#1~...`, `#c~...` or `#tool` are forwarded by `x-fwd.js`. The pages find the site root from `/x/<tool>/app/`. The "Try the demo" controls and their code are gone from all tools; the price card no longer falls back to a fixed demo rate.
+
 ## 0.2.0 (2026-11-28)
 
 - New: `decodeLink(link)` reads a whole tip or proof link (or just the part after `#`); the tip-jar page uses it for pasted proof links.
