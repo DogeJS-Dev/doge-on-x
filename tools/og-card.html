@@ -1,0 +1,43 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@800;900&family=Figtree:wght@600;700&family=Pixelify+Sans:wght@700&display=swap">
+<style>
+html,body{margin:0}
+.og{position:relative;width:1200px;height:630px;overflow:hidden;background:#14100A;font-family:Figtree,sans-serif;color:#fff}
+.x{position:absolute;left:-60px;top:50%;height:820px;transform:translateY(-50%);opacity:.12}
+.t{position:absolute;left:64px;top:70px;width:560px}
+.eyebrow{font:700 22px 'Pixelify Sans',sans-serif;color:#FDC606;letter-spacing:.02em}
+h1{font:900 76px/0.98 Montserrat,sans-serif;letter-spacing:-0.04em;margin:14px 0 0}
+p{font:700 27px/1.3 Figtree,sans-serif;color:#F4ECD6;margin:22px 0 0}
+.pill{position:absolute;left:64px;bottom:58px;display:flex;align-items:center;gap:12px;background:#FDC606;color:#2F220C;font:800 24px Figtree;padding:12px 22px;border-radius:999px}
+.pill img{width:30px;height:30px}
+.fine{position:absolute;left:64px;bottom:22px;font:600 15px Figtree;color:#9C8C68}
+.shot{position:absolute;right:-40px;top:96px;width:600px;border-radius:22px;border:5px solid #FDC606;transform:rotate(4deg);box-shadow:0 30px 60px rgba(0,0,0,.5)}
+.dog{position:absolute;right:430px;bottom:-30px;height:250px;filter:drop-shadow(0 16px 24px rgba(0,0,0,.5))}
+.coin{position:absolute;right:40px;top:30px;width:110px;transform:rotate(14deg);filter:drop-shadow(0 10px 18px rgba(0,0,0,.4))}
+.hub .shot{display:none}
+.hub .t{left:0;right:0;width:auto;text-align:center;top:130px}
+.hub h1{font-size:150px}
+.hub .x{left:50%;transform:translate(-50%,-50%);height:900px}
+.hub .pill{left:50%;transform:translateX(-50%)}
+.hub .fine{left:0;right:0;text-align:center}
+.hub .dl{position:absolute;left:-30px;bottom:-40px;height:300px}
+.hub .dr{position:absolute;right:-20px;bottom:-30px;height:280px}
+.hub .coin{right:auto;left:150px;top:60px}
+</style></head><body>
+<div class="og" id="og"></div>
+<script>
+const P={hub:['','Doge on X','Dogecoin tools for X. No account, no API, no server.','dogejs.com/x'],
+tip:['such tip. wow.','Tip me in Dogecoin on X','A tip link for your bio. Fans pay from any wallet.','dogejs.com/x/tip','dog-cheer.webp'],
+t:['such tip. wow.','Tip me in Dogecoin','Pick an amount and pay from any Dogecoin wallet.','dogejs.com/x/t','dog-cheer.webp','tip'],
+proof:['very proof.','This address is mine on X','Signed with my wallet. Check it in your browser.','dogejs.com/x/proof','doge-glasses.png'],
+price:['much affordable.','Price it in DOGE','A coffee is 79 DOGE. What is yours?','dogejs.com/x/price','dog-point.webp'],
+wow:['such words.','Say it in doge','Plain words in. Doge-speak out. Very wow.','dogejs.com/x/wow','dog-shout.webp'],
+profile:['very header.','Dogecoin accepted here','A header and avatar ring for your X profile.','dogejs.com/x/profile','doge.webp'],
+giveaway:['many winners.','A fair giveaway draw','Tip the replies. Anyone can re-run the draw.','dogejs.com/x/giveaway','dog-cheer.webp']};
+const k=location.hash.slice(1), d=P[k], og=document.getElementById('og');
+const I='../images/';
+if(k==='hub'){og.className='og hub';og.innerHTML=`<img class="x" src="${I}x-logo.svg"><img class="dl" src="${I}dog-cheer.webp"><img class="dr" src="${I}dog-point.webp"><img class="coin" src="${I}coin.png"><div class="t"><div class="eyebrow">such post. very tip. wow.</div><h1>Doge on X</h1><p>${d[2]}</p></div><div class="pill"><img src="${I}coin-96.png">${d[3]}</div><div class="fine">Independent project. Not affiliated with X Corp.</div>`;}
+else og.innerHTML=`<img class="x" src="${I}x-logo.svg"><img class="shot" src="${I}x/prev-${d[5]||k}.webp"><img class="coin" src="${I}coin.png"><div class="t"><div class="eyebrow">${d[0]}</div><h1>${d[1]}</h1><p>${d[2]}</p></div><div class="pill"><img src="${I}coin-96.png">${d[3]}</div><div class="fine">Independent project. Not affiliated with X Corp.</div>`;
+if(k!=='hub'&&d[1].length>18){const h=og.querySelector('h1');h.style.fontSize='64px';}
+if(k==='tip')og.querySelector('h1').textContent='Get tipped in DOGE on X';
+</script></body></html>

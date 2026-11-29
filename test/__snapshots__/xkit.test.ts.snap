@@ -1,0 +1,8 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`fair draw > a known answer (so other implementations can check theirs) 1`] = `
+[
+  "@a",
+  "@b",
+]
+`;
