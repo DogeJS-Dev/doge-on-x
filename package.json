@@ -1,6 +1,6 @@
 {
   "name": "@dogejs/xkit",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Dogecoin tools for X (x.com) without the X API: tip links, signed address proofs, price cards, doge-speak, profile images and a fair giveaway draw. Static files only.",
   "keywords": [
     "dogecoin",
@@ -56,7 +56,8 @@
   "scripts": {
     "build": "node build.mjs",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit -p . && tsc --noEmit -p tsconfig.test.json"
+    "typecheck": "tsc --noEmit -p . && tsc --noEmit -p tsconfig.test.json",
+    "examples": "node examples/check.mjs"
   },
   "dependencies": {
     "@dogejs/core": "github:DogeJS-Dev/core#v0.4.1",

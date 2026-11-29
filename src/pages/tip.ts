@@ -1,5 +1,5 @@
 // /x/tip/ : make a tip link for an X profile. Everything stays in the browser.
-import { decodeRecord, encodeRecord, type XRecord } from '../codec.js';
+import { decodeLink, decodeRecord, encodeRecord, type XRecord } from '../codec.js';
 import { handleHint, parseHandle, sameHandle } from '../handle.js';
 import { bioLine, pinnedPost, tipLink, PAGES } from '../links.js';
 import { checkProof, hasProofBadge } from '../proof.js';
@@ -47,8 +47,7 @@ function readProof(): void {
     sync();
     return;
   }
-  const hash = v.includes('#') ? v.slice(v.indexOf('#')) : v;
-  const d = decodeRecord(hash);
+  const d = decodeLink(v);
   if (!d.ok || !d.record.proof) {
     proofState.textContent = 'That is not a proof link. Make one on the proof page.';
     proofState.classList.add('u-bad');

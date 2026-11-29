@@ -1,0 +1,9 @@
+"@dogejs_demo" -> dogejs_demo
+"https://twitter.com/dogejs_demo/" -> dogejs_demo
+"doge js" -> A username has no spaces.
+"much_too_long_name_here" -> X usernames have at most 15 characters.
+DH5yaieqoZN3... -> mainnet
+nUCAGGgZEPN1... -> testnet
+DH5yaieqoZN3... -> Not finished yet. A Dogecoin address has 34 characters and starts with D.
+bc1qexamplee... -> That is not a Dogecoin address. Dogecoin addresses start with D.
+true

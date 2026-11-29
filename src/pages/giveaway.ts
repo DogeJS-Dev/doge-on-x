@@ -1,7 +1,7 @@
 // /x/giveaway/ : lock a seed, paste the entries, draw, reveal. Anyone can re-run it. No payments are made here.
 import { BODY, DISPLAY, dots, drawContain, drawFaded, fitLine, fontsReady, GOLD, INK, loadImage, roundRect } from '../canvas.js';
 import { dogeDecimal, parseDoge, payoutCsv } from '../csv.js';
-import { commitment, decodeCheck, draw, encodeCheck, isSeed, listFingerprint, newSeed, parseEntries, revealMatches, type DrawResult, type Entry } from '../draw.js';
+import { commitment, decodeCheck, draw, encodeCheck, isSeed, newSeed, parseEntries, verifyDraw, type DrawResult, type Entry } from '../draw.js';
 import { lockPost, PAGES, winnersPost } from '../links.js';
 import { BASE, byId, clear, copyWithFlash, downloadCanvas, downloadText, el, img, setPost, wireDialog } from './common.js';
 
@@ -201,29 +201,22 @@ const checkSeed = byId<HTMLInputElement>('check-seed');
 const checkState = byId('check-state');
 function runCheck(s: string, n: number, prefix: string | null, commitText: string): void {
   checkState.classList.remove('u-ok', 'u-bad');
-  if (!isSeed(s)) {
-    checkState.textContent = 'The seed is 64 characters, 0-9 and a-f.';
-    checkState.classList.add('u-bad');
-    return;
-  }
-  if (!entries.length) {
-    checkState.textContent = 'Paste the same list of entries on the page first.';
+  const v = verifyDraw({ seed: s, entries, count: n, commit: commitText, listPrefix: prefix ?? '' });
+  if (!v.ok) {
+    checkState.textContent = v.reason === 'no_entries' ? 'Paste the same list of entries on the page first.' : 'The seed is 64 characters, 0-9 and a-f.';
     checkState.classList.add('u-bad');
     return;
   }
   const lines: string[] = [];
-  const fp = listFingerprint(entries);
-  if (prefix && !fp.startsWith(prefix)) lines.push('The list is not the same as the one used for this draw (its fingerprint differs), so the winners will differ.');
-  const c = commitText.trim().toLowerCase();
-  if (c) lines.push(revealMatches(s, c) ? 'The seed matches the fingerprint that was posted first.' : 'The seed does NOT match that fingerprint.');
-  else lines.push(`Fingerprint of this seed: ${commitment(s).slice(0, 16)}\u2026 Compare it with the one that was posted first.`);
+  if (v.listMatches === false) lines.push('The list is not the same as the one used for this draw (its fingerprint differs), so the winners will differ.');
+  if (v.commitMatches !== null) lines.push(v.commitMatches ? 'The seed matches the fingerprint that was posted first.' : 'The seed does NOT match that fingerprint.');
+  else lines.push(`Fingerprint of this seed: ${v.commit.slice(0, 16)}\u2026 Compare it with the one that was posted first.`);
   seed = s;
   countIn.value = String(n);
-  const r = draw(s, entries, n);
-  lines.push(`Winners: ${r.winners.map((w) => w.id).join(', ')}.`);
+  lines.push(`Winners: ${v.winners.map((w) => w.id).join(', ')}.`);
   checkState.textContent = lines.join(' ');
-  checkState.classList.add(prefix && !fp.startsWith(prefix) ? 'u-bad' : 'u-ok');
-  showResult(r);
+  checkState.classList.add(v.listMatches === false || v.commitMatches === false ? 'u-bad' : 'u-ok');
+  showResult({ winners: v.winners, listHash: v.listHash, commit: v.commit });
 }
 byId('check-run').addEventListener('click', () => {
   adv.close();

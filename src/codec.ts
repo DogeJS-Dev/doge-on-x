@@ -128,6 +128,17 @@ export function decodeRecord(fragment: string): Decoded {
   return { ok: true, record };
 }
 
+/**
+ * Reads a whole link ("https://dogejs.com/x/t/#1~..."), or just the part after "#", as a record. Only the fragment is
+ * read: the host and path are not checked, so a copy of the pages on another site reads the same links.
+ */
+export function decodeLink(link: string): Decoded {
+  if (typeof link !== 'string') return { ok: false, reason: 'empty' };
+  const t = link.trim();
+  const i = t.indexOf('#');
+  return decodeRecord(i >= 0 ? t.slice(i + 1) : t);
+}
+
 /** Plain words for a link that could not be read. */
 export function decodeProblem(reason: Exclude<Decoded, { ok: true }>['reason']): string {
   if (reason === 'empty') return 'This link has nothing after the # sign.';

@@ -21,6 +21,7 @@ Independent project. Not affiliated with X Corp.
 | `src/price.ts` | Price parsing and fiat to DOGE in integers (koinu). |
 | `src/draw.ts`, `src/csv.ts` | Commit and reveal giveaway draw; payout CSV for Pay many and the command line. |
 | `src/canvas.ts`, `src/pages/*` | Browser only: the image kit and one script per page. |
+| `examples/*.mjs` | Runnable examples, each with its recorded output (`*.out`); `examples/header-canvas.html` runs in a browser. |
 
 ## Build and test
 
@@ -28,11 +29,25 @@ Independent project. Not affiliated with X Corp.
 npm test        # vitest
 npm run typecheck
 npm run build   # dist/x-<page>.js, copied to site/x/
+npm run examples -w @dogejs/xkit  # runs examples/*.mjs against dist/ and compares with examples/*.out
+```
+
+Full documentation, with the link and proof formats, the draw algorithm and a reference of every export:
+[dogejs.com/x/#docs](https://dogejs.com/x/#docs). Each tool page has its own section too.
+
+```js
+import { tipLink, decodeLink, addressNetwork } from '@dogejs/xkit';
+
+const address = 'DH5yaieqoZN36fDVciNyRueRGvGLR3mr7L';
+const link = tipLink({ handle: 'dogejs_demo', address, network: addressNetwork(address) });
+// https://dogejs.com/x/t/#1~dogejs_demo~DH5yaieqoZN36fDVciNyRueRGvGLR3mr7L~7a2ff36e
+decodeLink(link); // { ok: true, record: { handle: 'dogejs_demo', address, network: 'mainnet' } }
 ```
 
 Dependencies (already in the repository): `@dogejs/core`, `@dogejs/signin` (verify entry), `@noble/hashes`,
 `qrcode-generator`. Shared code from `shared/` (rate, dom). `tools/og-card.html` + `tools/og-cards.py` render the
-1200x630 link-preview images from the site's own art.
+1200x630 link-preview images (the X logo with the Doge gear coin); `tools/site-docs.py` writes the screenshot strip and
+the developer section of the pages from `examples/`.
 
 ## Trust model in two sentences
 

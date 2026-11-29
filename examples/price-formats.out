@@ -1,0 +1,8 @@
+"$4.50"                450 USD minor units, item ""
+"4,50 €"               450 EUR minor units, item ""
+"£1,234.56"            123456 GBP minor units, item ""
+"Rent 1.234,56 EUR"    123456 EUR minor units, item "Rent"
+"A car, 48k"           4800000 USD minor units, item "A car"
+"C$ 15"                1500 CAD minor units, item ""
+"free"                 not a price
+5479452n koinu = 0.05 DOGE on the card

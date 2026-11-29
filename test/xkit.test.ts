@@ -5,7 +5,7 @@ import {
   bioLine, checkProof, commitment, crcHex, csvEscape, decodeCheck, decodeRecord, dogeDecimal, dogeSpeak, draw, encodeCheck, encodeRecord,
   fitPost, followIntentUrl, formatFiat, formatRate, friendlyDoge, hasProofBadge, headline, isBlockedText, isBlockedWord, listFingerprint,
   lockPost, minorToKoinu, newSeed, parseAmount, parseDoge, parseEntries, parseHandle, parsePostUrl, parsePriceText, payoutCsv,
-  pinnedPost, postIntentUrl, pricePost, proofLink, proofMessage, proofPost, proofStatement, recordFromSignIn, revealMatches, sigFromUrl,
+  pinnedPost, postIntentUrl, decodeLink, verifyDraw, pricePost, proofLink, proofMessage, proofPost, proofStatement, recordFromSignIn, revealMatches, sigFromUrl,
   sigToUrl, tagline, tipLink, winnersPost, wowPost, xLength, HashStream, contentWords, kindOf, cleanText, clipText, PRESETS,
   type XRecord,
 } from '../src/index.js';
@@ -81,6 +81,15 @@ describe('link codec', () => {
     expect(decodeRecord(f.replace(/~/g, '%7E'))).toEqual({ ok: true, record: r });
     expect(decodeRecord(f.replace(/~/g, '%7e'))).toEqual({ ok: true, record: r });
     expect(f.length).toBeLessThan(260);
+  });
+  it('decodeLink reads a whole link or just the fragment', () => {
+    const f = encodeRecord(plain);
+    for (const t of [tipLink(plain), ' ' + tipLink(plain, 'http://127.0.0.1:9061') + ' ', '#' + f, f, 'https://example.org/any/path/#' + f.replace(/~/g, '%7E')]) expect(decodeLink(t)).toEqual({ ok: true, record: plain });
+    expect(decodeLink('https://dogejs.com/x/t/')).toEqual({ ok: false, reason: 'malformed' });
+    expect(decodeLink('https://dogejs.com/x/t/#')).toEqual({ ok: false, reason: 'empty' });
+    expect(decodeLink(tipLink(plain).slice(0, -1))).toEqual({ ok: false, reason: 'malformed' });
+    expect(decodeLink(tipLink(plain).replace('dogejs_demo', 'dogejs_dem0'))).toEqual({ ok: false, reason: 'damaged' });
+    expect(decodeLink(undefined as unknown as string)).toEqual({ ok: false, reason: 'empty' });
   });
   it('signatures convert between base64 and base64url canonically', () => {
     const sig = signMessage('hello', key().wif);
@@ -471,6 +480,26 @@ describe('fair draw', () => {
     expect(decodeCheck(f + 'x')).toBeNull();
     expect(decodeCheck('c~' + seed + '~0~' + 'a'.repeat(16))).toBeNull();
     expect(decodeCheck('c~' + seed + '~101~' + 'a'.repeat(16))).toBeNull();
+  });
+  it('verifyDraw re-runs a draw like a checker, from a list or pasted text', () => {
+    const seed = 'ab'.repeat(32);
+    const a = draw(seed, list.entries, 3);
+    const text = [...list.entries].reverse().map((e) => e.id).join('\n');
+    const v = verifyDraw({ seed: seed.toUpperCase() + ' ', entries: text, count: 3, commit: commitment(seed), listPrefix: a.listHash.slice(0, 16) });
+    expect(v).toEqual({ ok: true, winners: a.winners, listHash: a.listHash, commit: a.commit, commitMatches: true, listMatches: true });
+    const none = verifyDraw({ seed, entries: list.entries, count: 3 });
+    expect(none.ok && none.commitMatches === null && none.listMatches === null).toBe(true);
+  });
+  it('verifyDraw reports a wrong fingerprint, another list and bad input, never throws', () => {
+    const seed = 'ab'.repeat(32);
+    const other = verifyDraw({ seed, entries: list.entries.slice(1), count: 2, commit: commitment('cd'.repeat(32)), listPrefix: listFingerprint(list.entries).slice(0, 16) });
+    expect(other.ok && other.commitMatches === false && other.listMatches === false).toBe(true);
+    expect(verifyDraw({ seed, entries: list.entries, count: 2, listPrefix: 'xyz' })).toMatchObject({ ok: true, listMatches: false });
+    expect(verifyDraw({ seed: 'ab', entries: list.entries, count: 2 })).toEqual({ ok: false, reason: 'bad_seed' });
+    expect(verifyDraw({ seed, entries: list.entries, count: 0 })).toEqual({ ok: false, reason: 'bad_count' });
+    expect(verifyDraw({ seed, entries: list.entries, count: 101 })).toEqual({ ok: false, reason: 'bad_count' });
+    expect(verifyDraw({ seed, entries: 'not a handle!', count: 1 })).toEqual({ ok: false, reason: 'no_entries' });
+    expect(verifyDraw({ seed, entries: [], count: 1 })).toEqual({ ok: false, reason: 'no_entries' });
   });
 });
 

@@ -145,6 +145,45 @@ export function draw(seed: string, entries: readonly Entry[], count: number): Dr
   return { winners: pool.slice(0, n), listHash, commit: commitment(seed) };
 }
 
+export type DrawCheck =
+  | { ok: false; reason: 'bad_seed' | 'bad_count' | 'no_entries' }
+  | {
+      ok: true;
+      winners: Entry[];
+      /** SHA-256 of the sorted list (what the draw used). */
+      listHash: string;
+      /** The seed's fingerprint, to compare with the one posted before the draw. */
+      commit: string;
+      /** null when no fingerprint was given to compare with. */
+      commitMatches: boolean | null;
+      /** null when no list fingerprint (or prefix of one) was given to compare with. */
+      listMatches: boolean | null;
+    };
+
+/**
+ * Re-runs a draw the way a checker does: the revealed seed, the same entries (a list or the pasted text) and the same
+ * number of winners. Optionally compares the seed with the fingerprint posted first (`commit`) and the list with the
+ * list fingerprint, or the 16-character prefix of it that a check link carries (`listPrefix`). Never throws.
+ */
+export function verifyDraw(o: { seed: string; entries: readonly Entry[] | string; count: number; commit?: string; listPrefix?: string }): DrawCheck {
+  const seed = typeof o.seed === 'string' ? o.seed.trim().toLowerCase() : '';
+  if (!isSeed(seed)) return { ok: false, reason: 'bad_seed' };
+  if (!Number.isInteger(o.count) || o.count < 1 || o.count > MAX_WINNERS) return { ok: false, reason: 'bad_count' };
+  const entries = typeof o.entries === 'string' ? parseEntries(o.entries).entries : o.entries;
+  if (!entries.length) return { ok: false, reason: 'no_entries' };
+  const r = draw(seed, entries, o.count);
+  const c = (o.commit ?? '').trim().toLowerCase();
+  const lp = (o.listPrefix ?? '').trim().toLowerCase();
+  return {
+    ok: true,
+    winners: r.winners,
+    listHash: r.listHash,
+    commit: r.commit,
+    commitMatches: c ? revealMatches(seed, c) : null,
+    listMatches: lp ? /^[0-9a-f]{16,64}$/.test(lp) && r.listHash.startsWith(lp) : null,
+  };
+}
+
 /**
  * The check link: /x/giveaway/#c~<seed>~<count>~<list fingerprint first 16>. The list itself is not in the link
  * (it can be long): the checker pastes it, and the page confirms the fingerprint matches.
