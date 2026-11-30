@@ -1,16 +1,24 @@
 // /x/profile/ : an X header image (1500x500) and an avatar with a Dogecoin ring (400x400). Photos never leave the device.
-import { BODY, DISPLAY, dots, drawContain, drawCover, drawFaded, drawLines, drawQr, fitLine, fitText, fontsReady, INK, loadImage, roundRect } from '../canvas.js';
-import { handleHint, parseHandle } from '../handle.js';
+import { BODY, DISPLAY, dots, drawContain, drawFaded, drawLines, drawQr, fitLine, fitText, fontsReady, INK, loadImage, roundRect } from '../canvas.js';
+import { drag, HEADER, inkOn, parseColor, sourceRect, type Placement, NEUTRAL } from '../crop.js';
 import { PAGES, profilePost, tipLink } from '../links.js';
-import { addressField, BASE, byId, downloadCanvas, img, setPost, type AddrState } from './common.js';
+import { addressField, BASE, byId, handleField, img, setPost, wireImageButtons, type AddrState } from './common.js';
 
-type Theme = 'gold' | 'night' | 'cream';
+type Theme = 'gold' | 'night' | 'cream' | 'custom';
 type Style = 'accepted' | 'tips';
 const THEMES: Record<Theme, { bg: string; dot: string; ink: string; sub: string; ring: string; ring2: string }> = {
   gold: { bg: '#FDC606', dot: 'rgba(255,255,255,.38)', ink: INK, sub: '#5A3B00', ring: '#FDC606', ring2: INK },
   night: { bg: '#1B1408', dot: 'rgba(253,198,6,.16)', ink: '#FFFFFF', sub: '#FDC606', ring: '#1B1408', ring2: '#FDC606' },
   cream: { bg: '#FFF6D6', dot: 'rgba(253,198,6,.35)', ink: INK, sub: '#8A5A00', ring: '#FFFFFF', ring2: '#FDC606' },
+  custom: { bg: '#FDC606', dot: 'rgba(255,255,255,.3)', ink: INK, sub: '#5A3B00', ring: '#FDC606', ring2: INK },
 };
+
+/** The custom theme from one colour: text and ring edge are chosen to be readable on it. */
+function customTheme(c: string): (typeof THEMES)['custom'] {
+  const ink = inkOn(c);
+  const dark = ink === '#FFFFFF';
+  return { bg: c, dot: dark ? 'rgba(255,255,255,.10)' : 'rgba(255,255,255,.32)', ink, sub: dark ? '#F3E7C0' : '#4A3B1A', ring: c, ring2: ink };
+}
 
 const handleIn = byId<HTMLInputElement>('handle');
 const handleState = byId('handle-state');
@@ -31,18 +39,21 @@ let addr: AddrState = { ok: false };
 let photo: CanvasImageSource & { width: number; height: number } | null = null;
 let drawn = 0;
 
-function readHandle(): void {
-  // the field already shows the @
-  if (handleIn.value.startsWith('@')) handleIn.value = handleIn.value.replace(/^@+/, '');
-  const v = handleIn.value;
-  handle = parseHandle(v);
-  handleState.classList.remove('u-ok');
-  if (!v.trim()) handleState.textContent = 'Optional. Shown on the header.';
-  else if (handle) {
-    handleState.textContent = `Looks good: @${handle}`;
-    handleState.classList.add('u-ok');
-  } else handleState.textContent = handleHint(v);
-  void render();
+const words = byId<HTMLInputElement>('words');
+const guideOn = byId<HTMLInputElement>('guide-on');
+const guide = byId('guide');
+const zoomIn = byId<HTMLInputElement>('zoom');
+let accent = '#FDC606';
+let place: Placement = { ...NEUTRAL };
+
+function paintGuide(): void {
+  guide.hidden = !guideOn.checked;
+  const g = HEADER.avatar;
+  const s = guide.style;
+  s.setProperty('--av-w', `${((g.r * 2) / HEADER.w) * 100}%`);
+  s.setProperty('--av-l', `${((g.cx - g.r) / HEADER.w) * 100}%`);
+  s.setProperty('--av-t', `${((g.cy - g.r) / HEADER.h) * 100}%`);
+  s.setProperty('--crop', `${(HEADER.phoneCropY / HEADER.h) * 100}%`);
 }
 
 async function render(): Promise<void> {
@@ -50,7 +61,7 @@ async function render(): Promise<void> {
   await fontsReady();
   const [coin, doge, bust] = await Promise.all([loadImage(img('coin.png')), loadImage(img('dog-point.webp')), loadImage(img('doge.webp'))]);
   if (n !== drawn) return;
-  const t = THEMES[theme];
+  const t = theme === 'custom' ? customTheme(accent) : THEMES[theme];
   const W = 1500;
   const H = 500;
   const c = hctx;
@@ -68,8 +79,9 @@ async function render(): Promise<void> {
   // words in the middle (X crops the top and bottom on phones)
   const left = 470;
   const right = withQr ? 1130 : 1110;
-  const words = style === 'accepted' ? 'Dogecoin accepted here' : 'Tips in DOGE welcome';
-  const fit = fitText(c, words, { font: (s) => `900 ${s}px ${DISPLAY}`, maxWidth: right - left, maxLines: 2, max: 104, min: 48, maxHeight: 230, lineHeight: 1.02 });
+  const own = words.value.replace(/\s+/g, ' ').trim();
+  const line = own || (style === 'accepted' ? 'Dogecoin accepted here' : 'Tips in DOGE welcome');
+  const fit = fitText(c, line, { font: (s) => `900 ${s}px ${DISPLAY}`, maxWidth: right - left, maxLines: 2, max: 104, min: 48, maxHeight: 230, lineHeight: 1.02 });
   const blockH = fit.lines.length * fit.size * 1.02 + (handle ? 70 : 0);
   let y = (H - blockH) / 2 - 6;
   y = drawLines(c, fit.lines, left, y, fit.size, { color: t.ink, font: `900 ${fit.size}px ${DISPLAY}`, lineHeight: 1.02 });
@@ -99,7 +111,10 @@ async function render(): Promise<void> {
   a.arc(A / 2, A / 2, A / 2 - 30, 0, Math.PI * 2);
   a.closePath();
   a.clip();
-  if (photo) drawCover(a, photo, 30, 30, A - 60, A - 60);
+  if (photo) {
+    const s = sourceRect(photo.width, photo.height, place);
+    a.drawImage(photo, s.sx, s.sy, s.size, s.size, 30, 30, A - 60, A - 60);
+  }
   else {
     a.fillStyle = '#FFF3C4';
     a.fillRect(0, 0, A, A);
@@ -138,9 +153,36 @@ function choose(group: string, set: (v: string) => void): void {
       void render();
     });
 }
-choose('themes', (v) => (theme = v as Theme));
+choose('themes', (v) => {
+  theme = v as Theme;
+  byId('colour-box').hidden = theme !== 'custom';
+});
+function setAccent(c: string): void {
+  accent = c;
+  byId('sw-custom').style.background = c;
+  byId<HTMLInputElement>('accent').value = c;
+  void render();
+}
+byId<HTMLInputElement>('accent').addEventListener('input', (e) => {
+  const c = parseColor((e.target as HTMLInputElement).value);
+  if (c) {
+    byId<HTMLInputElement>('accent-hex').value = c.toUpperCase();
+    setAccent(c);
+  }
+});
+byId<HTMLInputElement>('accent-hex').addEventListener('input', (e) => {
+  const c = parseColor((e.target as HTMLInputElement).value);
+  (e.target as HTMLInputElement).classList.toggle('is-bad', !c && !!(e.target as HTMLInputElement).value);
+  if (c) setAccent(c);
+});
 choose('styles', (v) => (style = v as Style));
-handleIn.addEventListener('input', readHandle);
+handleField(handleIn, handleState, (h) => {
+  handle = h;
+  void render();
+}, 'Optional. Shown on the header.');
+words.addEventListener('input', () => void render());
+guideOn.addEventListener('change', paintGuide);
+paintGuide();
 qrOn.addEventListener('change', () => {
   qrBox.hidden = !qrOn.checked;
   void render();
@@ -161,7 +203,10 @@ photoIn.addEventListener('change', async () => {
   }
   try {
     photo = await createImageBitmap(f);
-    photoState.textContent = 'Done. Your photo stays on this device.';
+    place = { ...NEUTRAL };
+    zoomIn.value = '100';
+    byId('zoom-box').hidden = false;
+    photoState.textContent = 'Done. Drag the picture or use Zoom. Your photo stays on this device.';
   } catch {
     photoState.textContent = 'This browser could not open that photo. Try a JPG or PNG.';
     photoState.classList.add('u-bad');
@@ -169,6 +214,44 @@ photoIn.addEventListener('change', async () => {
   void render();
 });
 
-byId('dl-header').addEventListener('click', () => void downloadCanvas(head, 'x-header-dogecoin.png'));
-byId('dl-avatar').addEventListener('click', () => void downloadCanvas(av, 'avatar-dogecoin.png'));
-readHandle();
+/* drag the photo, or use the arrow keys; zoom with the slider or + and - */
+let dragFrom: { x: number; y: number } | null = null;
+const boxPx = (): number => (av.getBoundingClientRect().width * (400 - 60)) / 400;
+av.style.touchAction = 'none';
+av.addEventListener('pointerdown', (e) => {
+  if (!photo) return;
+  dragFrom = { x: e.clientX, y: e.clientY };
+  av.setPointerCapture(e.pointerId);
+});
+av.addEventListener('pointermove', (e) => {
+  if (!dragFrom || !photo) return;
+  place = drag(place, photo.width, photo.height, e.clientX - dragFrom.x, e.clientY - dragFrom.y, boxPx());
+  dragFrom = { x: e.clientX, y: e.clientY };
+  void render();
+});
+const endDrag = (): void => {
+  dragFrom = null;
+};
+av.addEventListener('pointerup', endDrag);
+av.addEventListener('pointercancel', endDrag);
+function setZoom(z: number): void {
+  place = { ...place, zoom: Math.min(4, Math.max(1, z)) };
+  zoomIn.value = String(Math.round(place.zoom * 100));
+  void render();
+}
+zoomIn.addEventListener('input', () => setZoom(Number(zoomIn.value) / 100));
+av.addEventListener('keydown', (e) => {
+  if (!photo) return;
+  const step = 14;
+  const mv = ({ ArrowLeft: [step, 0], ArrowRight: [-step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] } as Record<string, number[]>)[e.key];
+  if (mv) {
+    e.preventDefault();
+    place = drag(place, photo.width, photo.height, mv[0] as number, mv[1] as number, boxPx());
+    void render();
+  } else if (e.key === '+' || e.key === '=') setZoom(place.zoom + 0.1);
+  else if (e.key === '-') setZoom(place.zoom - 0.1);
+});
+
+wireImageButtons(byId<HTMLButtonElement>('dl-header'), null, head, 'x-header-dogecoin.png');
+wireImageButtons(byId<HTMLButtonElement>('dl-avatar'), null, av, 'avatar-dogecoin.png');
+void render();

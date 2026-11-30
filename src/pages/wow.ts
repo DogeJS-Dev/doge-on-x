@@ -1,8 +1,8 @@
 // /x/wow/ : plain sentence -> doge-speak lines -> optional meme card.
 import { BODY, COMIC, DISPLAY, dots, drawContain, drawFaded, drawLines, fitLine, fitText, fontsReady, GOLD, INK, loadImage, roundRect } from '../canvas.js';
 import { PAGES, wowPost } from '../links.js';
-import { dogeSpeak } from '../speak.js';
-import { BASE, byId, canCopyImage, clear, copyCanvas, downloadCanvas, el, flashButton, img, setPost } from './common.js';
+import { dogeSpeak, type Tone } from '../speak.js';
+import { BASE, byId, clear, el, img, meterText, setPost, wireImageButtons } from './common.js';
 
 const W = 1600;
 const H = 900;
@@ -17,7 +17,13 @@ const canvas = byId<HTMLCanvasElement>('card');
 const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
 const layoutBox = byId('layouts');
 
-type Layout = 'classic' | 'shout' | 'cool';
+type Layout = 'classic' | 'shout' | 'cool' | 'poster';
+const tone = byId<HTMLInputElement>('tone');
+const toneName = byId('tone-name');
+const meter = byId('meter');
+const undoBtn = byId<HTMLButtonElement>('undo');
+const TONES = ['Mild', 'Classic', 'Very doge'];
+const history: { round: number; tone: number; chosen: string }[] = [];
 let round = 0;
 let lines: string[] = [];
 let chosen = '';
@@ -27,7 +33,7 @@ let drawn = 0;
 const COLORS = ['#D81B60', '#1E6FD9', '#1B873F', '#E65100', '#7B1FA2', '#00838F'];
 
 function make(): void {
-  const r = dogeSpeak(input.value, round);
+  const r = dogeSpeak(input.value, round, 5, Number(tone.value) as Tone);
   state.classList.remove('u-bad');
   if (!r.ok) {
     state.textContent = r.reason;
@@ -55,7 +61,11 @@ function make(): void {
 
 async function render(): Promise<void> {
   if (!chosen) return;
-  setPost(post, { text: wowPost(chosen), url: BASE + PAGES.wow });
+  const postText = wowPost(chosen);
+  setPost(post, { text: postText, url: BASE + PAGES.wow });
+  const m = meterText(postText, 1);
+  meter.textContent = m.text + ' (the link counts 23)';
+  meter.classList.toggle('u-bad', m.over);
   const n = ++drawn;
   await fontsReady();
   const art = await Promise.all([loadImage(img('doge.webp')), loadImage(img('dog-shout.webp')), loadImage(img('doge-glasses.png')), loadImage(img('coin.png'))]);
@@ -115,6 +125,21 @@ async function render(): Promise<void> {
     const fit = fitText(ctx, chosen.toUpperCase(), { font: (s) => `900 ${s}px ${DISPLAY}`, maxWidth: bw - 120, maxLines: 5, max: 104, min: 40, maxHeight: bh - 110, lineHeight: 1.04 });
     const total = fit.lines.length * fit.size * 1.04;
     drawLines(ctx, fit.lines, bx + bw / 2, by + (bh - total) / 2, fit.size, { color: INK, font: `900 ${fit.size}px ${DISPLAY}`, align: 'center', lineHeight: 1.04 });
+  } else if (layout === 'poster') {
+    ctx.fillStyle = '#FFF6D6';
+    ctx.fillRect(0, 0, W, H);
+    dots(ctx, W, H, 'rgba(253,198,6,.35)', 34, 4);
+    ctx.fillStyle = INK;
+    roundRect(ctx, 106, 96, W - 200, H - 220, 40);
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    roundRect(ctx, 90, 80, W - 200, H - 220, 40);
+    ctx.fill();
+    const f = fitText(ctx, parts.join(' '), { font: (s) => `900 ${s}px ${DISPLAY}`, maxWidth: W - 200 - 140, maxLines: 5, max: 110, min: 44, maxHeight: H - 220 - 120, lineHeight: 1.08 });
+    const total = f.lines.length * f.size * 1.08;
+    drawLines(ctx, f.lines, W / 2 - 10, 80 + (H - 220 - total) / 2, f.size, { color: INK, font: `900 ${f.size}px ${DISPLAY}`, align: 'center', lineHeight: 1.08 });
+    drawContain(ctx, coin, W - 250, H - 270, 170, 170, 0.5, 0.5);
+    drawContain(ctx, doge, 60, H - 250, 200, 190, 0.5, 1);
   } else {
     ctx.fillStyle = '#1B1408';
     ctx.fillRect(0, 0, W, H);
@@ -161,6 +186,8 @@ for (const b of Array.from(layoutBox.querySelectorAll<HTMLButtonElement>('button
 }
 go.addEventListener('click', () => {
   round = 0;
+  history.length = 0;
+  undoBtn.hidden = true;
   make();
   if (!out.hidden) out.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
 });
@@ -171,11 +198,29 @@ input.addEventListener('keydown', (e) => {
   }
 });
 shuffle.addEventListener('click', () => {
+  history.push({ round, tone: Number(tone.value), chosen });
+  if (history.length > 20) history.shift();
+  undoBtn.hidden = false;
   round++;
   chosen = '';
   make();
 });
-byId('download').addEventListener('click', () => void downloadCanvas(canvas, 'such-wow.png'));
-const copyBtn = byId<HTMLButtonElement>('copy');
-if (!canCopyImage()) copyBtn.hidden = true;
-copyBtn.addEventListener('click', async () => flashButton(copyBtn, (await copyCanvas(canvas)) ? 'Copied' : 'Use Download instead', true));
+undoBtn.addEventListener('click', () => {
+  const h = history.pop();
+  if (!h) return;
+  round = h.round;
+  tone.value = String(h.tone);
+  toneName.textContent = TONES[h.tone] as string;
+  chosen = h.chosen;
+  undoBtn.hidden = history.length === 0;
+  make();
+});
+tone.addEventListener('input', () => {
+  toneName.textContent = TONES[Number(tone.value)] as string;
+  tone.setAttribute('aria-valuetext', toneName.textContent);
+  if (!out.hidden) {
+    chosen = '';
+    make();
+  }
+});
+wireImageButtons(byId<HTMLButtonElement>('download'), byId<HTMLButtonElement>('copy'), canvas, 'such-wow.png');

@@ -538,3 +538,117 @@ describe('text', () => {
     expect(bioLine(r)).not.toContain(r.proof!.nonce);
   });
 });
+
+describe('aa6: round AA additions', () => {
+  it('cleanHandleInput strips @, urls, spaces and invisible characters', async () => {
+    const m = await import('../src/index.js');
+    expect(m.cleanHandleInput('  @@Doge Js_demo ')).toBe('DogeJs_demo');
+    expect(m.cleanHandleInput('https://x.com/dogejs_demo?s=20')).toBe('dogejs_demo');
+    expect(m.cleanHandleInput('twitter.com/@name/')).toBe('name');
+    expect(m.cleanHandleInput('na​me.')).toBe('name');
+    expect(m.cleanHandleInput('')).toBe('');
+  });
+  it('handleFeedback: ok, too long, bad character, short note', async () => {
+    const m = await import('../src/index.js');
+    expect(m.handleFeedback('@dogejs_demo')).toEqual({ ok: true, handle: 'dogejs_demo', note: '' });
+    const s = m.handleFeedback('ab');
+    expect(s.ok && s.note).toMatch(/rare/);
+    const l = m.handleFeedback('a'.repeat(16));
+    expect(!l.ok && l.hint).toMatch(/at most 15/);
+    const b = m.handleFeedback('na-me');
+    expect(!b.ok && b.hint).toMatch(/"-"/);
+    expect(m.handleFeedback('').ok).toBe(false);
+  });
+  it('parsePostUrl gives specific messages', async () => {
+    const m = await import('../src/index.js');
+    const why = (u: string) => {
+      const r = m.parsePostUrl(u, 'me');
+      return r.ok ? 'ok' : r.reason;
+    };
+    expect(why('https://t.co/abc123')).toMatch(/t\.co/);
+    expect(why('https://x.com/i/status/123456')).toMatch(/who posted/);
+    expect(why('https://x.com/me')).toMatch(/profile/);
+    expect(why('https://x.com/home')).toMatch(/page on X/);
+    expect(why('https://x.com/hashtag/doge')).toMatch(/hashtag/);
+    expect(why('https://example.com/me/status/1')).toMatch(/x\.com/);
+    expect(why('https://x.com/other/status/1')).toMatch(/@other/);
+    expect(why('https://x.com/ME/status/123?s=20')).toBe('ok');
+    expect(why('Check this https://x.com/me/status/77.')).toBe('ok');
+    expect(why('my proof post')).toMatch(/not a link/);
+  });
+  it('postMeter counts links as 23 and flags over 280', async () => {
+    const m = await import('../src/index.js');
+    expect(m.postMeter('hello', 1)).toMatchObject({ used: 5 + 23 + 1, left: 280 - 29, over: false });
+    expect(m.postMeter('a'.repeat(270), 1).over).toBe(true);
+  });
+  it('tippedPost stays under the limit and names the handle', async () => {
+    const m = await import('../src/index.js');
+    const t = m.tippedPost('dogejs_demo', '25');
+    expect(t).toContain('@dogejs_demo 25 DOGE');
+    expect(m.xLength(t, 1)).toBeLessThanOrEqual(m.OUR_LIMIT);
+    expect(m.isBlockedText(t)).toBe(false);
+  });
+  it('speak tone: default unchanged, mild shorter, very longer, all safe', async () => {
+    const m = await import('../src/index.js');
+    const s = 'We launched our tiny coffee shop with amazing fresh bread today';
+    const base = m.dogeSpeak(s, 0);
+    expect(m.dogeSpeak(s, 0, 5, 1)).toEqual(base);
+    const mild = m.dogeSpeak(s, 0, 5, 0);
+    const very = m.dogeSpeak(s, 0, 5, 2);
+    if (!mild.ok || !very.ok || !base.ok) throw new Error('x');
+    const avg = (l: string[]) => l.reduce((a, b) => a + b.length, 0) / l.length;
+    expect(avg(mild.lines)).toBeLessThan(avg(base.lines));
+    expect(avg(very.lines)).toBeGreaterThan(avg(base.lines));
+    for (const t of [0, 1, 2] as const) for (let r = 0; r < 12; r++) {
+      const x = m.dogeSpeak(s, r, 5, t);
+      if (x.ok) for (const l of x.lines) expect(m.isBlockedText(l)).toBe(false);
+    }
+    expect(m.dogeSpeak('fuck this', 0, 5, 2).ok).toBe(false);
+  });
+  it('price text: word currencies, rent, new presets parse', async () => {
+    const m = await import('../src/index.js');
+    expect(m.parsePriceText('lunch 12 euros')).toMatchObject({ item: 'lunch', currency: 'EUR', minor: 1200n });
+    expect(m.parsePriceText('a beer 4 quid')).toMatchObject({ currency: 'GBP', minor: 400n });
+    expect(m.parsePriceText('Rent, $1,450 a month')).toMatchObject({ item: 'Rent', minor: 145000n });
+    expect(m.parsePriceText('4,50 €')?.minor).toBe(450n);
+    expect(m.parsePriceText('five bucks')).toBeNull();
+    for (const p of m.PRESETS) expect(m.parsePriceText(p.text)).not.toBeNull();
+  });
+  it('parseEntries reports blanks and invalid counts', async () => {
+    const m = await import('../src/index.js');
+    const r = m.parseEntries('@a_b\n\n@a_b\nnot valid here!\n\n@c_d');
+    expect(r.entries.map((e) => e.id)).toEqual(['@a_b', '@c_d']);
+    expect(r.duplicates).toBe(1);
+    expect(r.blanks).toBe(2);
+    expect(r.invalidCount).toBe(1);
+  });
+  it('pushRecent / readRecent', async () => {
+    const m = await import('../src/index.js');
+    expect(m.pushRecent(['a', 'b', 'c'], 'b', (x) => x, 3)).toEqual(['b', 'a', 'c']);
+    expect(m.pushRecent(['a', 'b', 'c'], 'd', (x) => x, 3)).toEqual(['d', 'a', 'b']);
+    const isS = (x: unknown): x is string => typeof x === 'string';
+    expect(m.readRecent('["a",1,"b"]', isS)).toEqual(['a', 'b']);
+    expect(m.readRecent('{bad', isS)).toEqual([]);
+    expect(m.readRecent(null, isS)).toEqual([]);
+  });
+  it('crop: sourceRect and drag stay inside the photo; colour helpers', async () => {
+    const m = await import('../src/index.js');
+    const r = m.sourceRect(1000, 500, { zoom: 1, cx: 0.5, cy: 0.5 });
+    expect(r).toEqual({ sx: 250, sy: 0, size: 500 });
+    const z = m.sourceRect(1000, 500, { zoom: 2, cx: 0, cy: 2 });
+    expect(z.sx).toBe(0);
+    expect(z.sy + z.size).toBeLessThanOrEqual(500);
+    const d = m.drag({ zoom: 1, cx: 0.5, cy: 0.5 }, 1000, 500, -10000, 0, 200);
+    expect(m.sourceRect(1000, 500, d).sx + 500).toBeLessThanOrEqual(1000);
+    expect(m.parseColor('fc0')).toBe('#ffcc00');
+    expect(m.parseColor('#GG0000')).toBeNull();
+    expect(m.inkOn('#FDC606')).toBe('#2F220C');
+    expect(m.inkOn('#1B1408')).toBe('#FFFFFF');
+  });
+  it('old tip and proof links still decode', async () => {
+    const m = await import('../src/index.js');
+    const link = m.encodeRecord({ handle: 'dogejs_demo', address: 'D5gQXhFzicJixd4GXiiJLuZkvq8b4FUwER', network: 'mainnet' });
+    expect(m.decodeLink('https://dogejs.com/x/t/#' + link)).toMatchObject({ ok: true });
+    expect(m.decodeRecord('#1~dogejs_demo~D5gQXhFzicJixd4GXiiJLuZkvq8b4FUwER~00000000').ok).toBe(false);
+  });
+});

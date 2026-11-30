@@ -75,3 +75,9 @@ export function fitPost(text: string, hasUrl: boolean, limit = OUR_LIMIT): strin
   if (sp > out.length * 0.6) out = out.slice(0, sp);
   return out.trimEnd() + '\u2026';
 }
+
+/** Counter for a post box: how much of X's 280 is used by `text` plus `urls` links, and what is left. */
+export function postMeter(text: string, urls = 0): { used: number; left: number; limit: number; over: boolean } {
+  const used = xLength(text, urls);
+  return { used, left: POST_LIMIT - used, limit: POST_LIMIT, over: used > POST_LIMIT };
+}

@@ -23,6 +23,10 @@ Independent project. Not affiliated with X Corp.
 | `src/canvas.ts`, `src/pages/*` | Browser only: the image kit and one script per page. |
 | `examples/*.mjs` | Runnable examples, each with its recorded output (`*.out`); `examples/header-canvas.html` runs in a browser. |
 
+## New in 0.3.0
+
+Helpers: `cleanHandleInput`, `handleFeedback`, `postMeter`, `tippedPost`, `dogeSpeak(text, round, count, tone)`, `pushRecent`/`readRecent`, crop helpers (`sourceRect`, `drag`, `HEADER`, `parseColor`, `inkOn`); `parseEntries` also returns `blanks` and `invalidCount`. The tool pages got a progress line, saved state on the device (tip jar details, proof steps, saved giveaway draws, price look), a Verify mode for draws, and more. No link, proof or draw format changed. See CHANGELOG.md.
+
 ## Build and test
 
 ```sh

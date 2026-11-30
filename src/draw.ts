@@ -45,6 +45,10 @@ export interface ParsedList {
   /** Lines or words that are neither a handle nor an address. */
   invalid: string[];
   duplicates: number;
+  /** Blank lines that were ignored. */
+  blanks: number;
+  /** How many lines were not an entry (the `invalid` list is cut at 50). */
+  invalidCount: number;
 }
 
 /**
@@ -52,7 +56,10 @@ export interface ParsedList {
  * more text (a copied reply, say) gives every "@name" and address found in it. Handles are lower-cased with "@".
  */
 export function parseEntries(text: string): ParsedList {
-  const lines = (typeof text === 'string' ? text : '').split(/\r\n|\n|\r/).map((t) => t.trim()).filter(Boolean);
+  const all = (typeof text === 'string' ? text : '').trim().split(/\r\n|\n|\r/).map((t) => t.trim());
+  const lines = all.filter(Boolean);
+  const blanks = all.length - lines.length;
+  let invalidCount = 0;
   const seen = new Set<string>();
   const entries: Entry[] = [];
   const invalid: string[] = [];
@@ -82,10 +89,13 @@ export function parseEntries(text: string): ParsedList {
       else if (m[3] && addressNetwork(m[3])) found.push({ id: m[3], kind: 'address' });
     }
     if (found.length) found.forEach(add);
-    else if (invalid.length < 50) invalid.push(line.length > 40 ? line.slice(0, 40) + '...' : line);
+    else {
+      invalidCount++;
+      if (invalid.length < 50) invalid.push(line.length > 40 ? line.slice(0, 40) + '...' : line);
+    }
   }
   entries.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  return { entries: entries.slice(0, MAX_ENTRIES), invalid, duplicates };
+  return { entries: entries.slice(0, MAX_ENTRIES), invalid, duplicates, blanks, invalidCount };
 }
 
 /** SHA-256 of the sorted entries joined with "\n". */

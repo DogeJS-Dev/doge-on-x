@@ -38,6 +38,12 @@ const MOD = {
 type Kind = keyof typeof MOD;
 
 const CLOSERS = ['wow.', 'wow.', 'wow.', 'amaze.', 'excite.', 'so doge.', 'much happy.'];
+/** Extra closers for tone 2 ("very doge"): more shouting, all from the fixed vocabulary. */
+const CLOSERS_MORE = ['much wow.', 'such amaze.', 'very excite.', 'so wow.', 'to the moon.', 'many wow.', 'very doge.', 'such happy.', 'wow. much wow.', 'amaze. wow.'];
+const OPENERS_MORE = ['wow.', 'such doge.', 'much hello.', 'very wow.'];
+
+/** 0 = mild (short, calm), 1 = classic, 2 = very doge (more words, more wow). */
+export type Tone = 0 | 1 | 2;
 const QUIET = [
   ['much quiet.', 'very mystery.', 'wow.'],
   ['such few words.', 'very calm.', 'wow.'],
@@ -96,7 +102,7 @@ function rng(seed: number): () => number {
 export type SpeakResult = { ok: true; lines: string[] } | { ok: false; reason: string };
 
 /** `count` doge-speak lines for round `round` (the shuffle button adds one). */
-export function dogeSpeak(input: string, round = 0, count = 5): SpeakResult {
+export function dogeSpeak(input: string, round = 0, count = 5, tone: Tone = 1): SpeakResult {
   const text = cleanText(input);
   if (!text) return { ok: false, reason: 'Type a sentence first.' };
   if (graphemes(text).length > MAX_INPUT) return { ok: false, reason: `Keep it under ${MAX_INPUT} characters.` };
@@ -110,7 +116,7 @@ export function dogeSpeak(input: string, round = 0, count = 5): SpeakResult {
   const base = hash32(words.join(' '));
   for (let attempt = 0; lines.length < count && attempt < count * 6; attempt++) {
     const r = rng(base ^ Math.imul(round * 1000 + attempt + 1, 0x9e3779b1));
-    const pickN = Math.min(words.length, 2 + Math.floor(r() * 3)); // 2..4 words
+    const pickN = Math.min(words.length, tone === 0 ? 1 + Math.floor(r() * 2) : tone === 2 ? 3 + Math.floor(r() * 3) : 2 + Math.floor(r() * 3)); // mild 1..2, classic 2..4, very 3..5
     // keep the original order, so the line still reads like the sentence
     const idx = words.map((_, i) => i);
     for (let i = idx.length - 1; i > 0; i--) {
@@ -126,8 +132,10 @@ export function dogeSpeak(input: string, round = 0, count = 5): SpeakResult {
       used.add(m);
       return `${m} ${w}.`;
     });
-    const closer = CLOSERS[Math.floor(r() * CLOSERS.length)] as string;
-    const line = r() < 0.2 ? ['wow.', ...parts].join(' ') : [...parts, closer].join(' ');
+    const closers = tone === 2 ? CLOSERS_MORE : CLOSERS;
+    const closer = tone === 0 ? 'wow.' : (closers[Math.floor(r() * closers.length)] as string);
+    const opener = tone === 2 ? (OPENERS_MORE[Math.floor(r() * OPENERS_MORE.length)] as string) : 'wow.';
+    const line = r() < (tone === 2 ? 0.45 : tone === 0 ? 0 : 0.2) ? [opener, ...parts].join(' ') : [...parts, closer].join(' ');
     if (!lines.includes(line) && !isBlockedText(line)) lines.push(line);
   }
   return { ok: true, lines };

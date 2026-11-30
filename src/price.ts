@@ -25,6 +25,10 @@ export const PRESETS: readonly { label: string; text: string }[] = [
   { label: 'Pizza', text: 'A large pizza, $18' },
   { label: 'Movie night', text: 'A movie ticket, $14' },
   { label: 'Sneakers', text: 'New sneakers, $120' },
+  { label: 'Beer', text: 'A pint of beer, \u00A35.50' },
+  { label: 'Lunch', text: 'Lunch, \u20AC12.90' },
+  { label: 'Monthly rent', text: 'Rent, $1,450 a month' },
+  { label: 'Phone', text: 'A new phone, $999' },
   { label: 'A car', text: 'A new car, $48,000' },
   { label: 'A rocket launch', text: 'A rocket launch, $67 million' },
 ];
@@ -69,7 +73,7 @@ export function parseAmount(num: string, suffix = ''): bigint | null {
   return v > 0n && v <= MAX_MINOR ? v : null;
 }
 
-const CUR_RE = /(C\$|CA\$|CAD|A\$|AU\$|AUD|US\$|USD|\$|\u20AC|EUR|\u00A3|GBP)/i;
+const CUR_RE = /(dollars?|bucks|euros?|quid|C\$|CA\$|CAD|A\$|AU\$|AUD|US\$|USD|\$|\u20AC|EUR|\u00A3|GBP)/i;
 
 /**
  * Finds the price in a line of text. `fallback` is the currency for a bare number or "$"
@@ -93,10 +97,12 @@ export function parsePriceText(text: string, fallback: FiatCurrency = 'USD'): Pr
   else if (sym === 'US$' || sym === 'USD') currency = 'USD';
   else if (sym === '\u20AC' || sym === 'EUR') currency = 'EUR';
   else if (sym === '\u00A3' || sym === 'GBP') currency = 'GBP';
-  else if (sym === '$') currency = fallback === 'CAD' || fallback === 'AUD' ? fallback : 'USD';
+  else if (sym === 'EUROS' || sym === 'EURO') currency = 'EUR';
+  else if (sym === 'QUID') currency = 'GBP';
+  else if (sym === 'DOLLAR' || sym === 'DOLLARS' || sym === 'BUCKS' || sym === '$') currency = fallback === 'CAD' || fallback === 'AUD' ? fallback : 'USD';
   let item = (t.slice(0, m.index) + ' ' + t.slice(m.index + m[0].length)).replace(/\b(costs?|is|for|at|about|around|only|just|price|priced)\b/gi, ' ');
   item = item.replace(/[,:;=\-\u2013\u2014|/()]+/g, ' ').replace(/\s+/g, ' ').trim();
-  item = item.replace(/[.!?]+$/, '').trim();
+  item = item.replace(/\b(a|per) (month|week|year|day)\b/gi, ' ').replace(/\s+/g, ' ').replace(/[.!?]+$/, '').trim();
   return { item: clipText(item, MAX_ITEM), currency, minor };
 }
 

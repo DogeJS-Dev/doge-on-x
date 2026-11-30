@@ -62,7 +62,7 @@ The package reference, with the link format and the file layout, is in [docs/REF
 
 ## Status
 
-Version 0.2.0. It is not published to npm yet. It has had no external security review. It is tested with 49 unit tests (the link format and its malformed cases, proof checks including replayed and altered signatures, the post-link checks, the word filter, the giveaway draw and its uniformity, price maths) and in a headless browser on the demo pages.
+Version 0.3.0. It is not published to npm yet. It has had no external security review. It is tested with 49 unit tests (the link format and its malformed cases, proof checks including replayed and altered signatures, the post-link checks, the word filter, the giveaway draw and its uniformity, price maths) and in a headless browser on the demo pages.
 
 Not verified: how X itself behaves. Whether post-composer links open the X app or the browser on phones, whether the `#...` part of a link survives X's own link shortening and bio auto-linking, how long X counts the bio line to be, and how X's crawler renders the link preview cards have not been checked against X. A proof signed by a real wallet (the DogeJS Wallet pop-up, MyDoge) and a real payment through a tip page have not been tried end to end; only the demo wallet and unit-test keys were used. The image copy button is untested outside Chrome. A proof only shows that the owner of an address posted a text from an account, and X shows any post under any name in its address, so check that the post is on that account.
 

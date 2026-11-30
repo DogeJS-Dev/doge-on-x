@@ -2,7 +2,9 @@
 import { decodeProblem, decodeRecord, encodeRecord, type XRecord } from '../codec.js';
 import { postUrl, profileUrl } from '../handle.js';
 import { hasProofBadge } from '../proof.js';
-import { byId, clear, el, DEMO_ADDRESS, HOSTS, ROOT, xMark } from './common.js';
+import { tippedPost, tipLink } from '../links.js';
+import { postIntentUrl } from '../intent.js';
+import { BASE, byId, clear, copyWithFlash, el, DEMO_ADDRESS, HOSTS, ROOT, xMark } from './common.js';
 
 const CHIPS = [10n, 25n, 50n, 100n].map((d) => d * 100_000_000n);
 const root = byId('xt-view');
@@ -28,10 +30,13 @@ function parseAmount(t: string): bigint | null {
 
 function invalid(why: string, empty: boolean): void {
   clear(root);
+  document.title = 'Tip link | DogeJS';
   root.append(
     el('div', { class: 'u-card xt-card xt-invalid', role: 'alert' },
-      el('h1', {}, empty ? 'Open a tip link' : 'This tip link is not valid'),
-      el('p', { class: 'u-lead' }, empty ? 'This page shows a tip jar for an X profile. Open it from the link in someone\u2019s profile.' : why + ' Nothing from it was used.'),
+      el('span', { class: 'xt-qm', 'aria-hidden': 'true' }, empty ? '?' : '!'),
+      el('h1', {}, empty ? 'Open a tip link' : 'This tip link cannot be opened'),
+      el('p', { class: 'u-lead' }, empty ? 'This page shows a tip jar for an X profile. Open it from the link in someone\u2019s profile.' : why),
+      empty ? null : el('p', { class: 'xt-calm' }, 'Nothing was sent and nothing from the link was used, so your money is safe. Ask the person for the link again, or send them to the page that makes one.'),
       el('p', { class: 'u-row xt-pad' }, el('a', { class: 'u-btn', href: '../tip/' }, 'Make your own tip link')),
     ),
   );
@@ -49,9 +54,8 @@ function render(r: XRecord): void {
     r.network === 'testnet' ? el('span', { class: 'u-tag plain' }, 'Test network') : null,
   );
   const handleLink = el('a', { class: 'xt-handle', href: profileUrl(r.handle), target: '_blank', rel: 'noopener noreferrer' }, '@' + r.handle);
-  const badge = proven
-    ? el('a', { class: 'xt-badge is-proof', href: `../proof/#${encodeRecord(r)}`, title: 'See the proof' }, 'Proof')
-    : el('span', { class: 'xt-badge is-claimed' }, 'Claimed');
+  const badge = el('button', { type: 'button', class: 'xt-badge ' + (proven ? 'is-proof' : 'is-claimed'), 'aria-expanded': 'false', 'aria-controls': 'xt-explain' }, proven ? 'Proof' : 'Claimed', el('span', { class: 'xt-q', 'aria-hidden': 'true' }, '?'));
+  badge.setAttribute('aria-label', (proven ? 'Proof badge' : 'Claimed badge') + ': what does this mean?');
   const who = el('div', { class: 'xt-who' },
     el('span', { class: 'xt-avatar', 'aria-hidden': 'true' }, xMark('xt-x')),
     el('div', { class: 'xt-who-t' }, el('p', { class: 'xt-on' }, 'On X'), el('p', { class: 'xt-name' }, handleLink, badge)),
@@ -91,20 +95,39 @@ function render(r: XRecord): void {
     sync();
   });
   const payHost = el('div', { class: 'xt-pay' });
-  const thanks = el('p', { class: 'u-ok xt-thanks', role: 'status', 'aria-live': 'polite', hidden: true }, 'Sent. Much thanks. Wow.');
+  const thanksPost = el('a', { class: 'u-btn xk-post', target: '_blank', rel: 'noopener noreferrer' }, xMark(), el('span', {}, 'Post that you tipped'));
+  const again = el('button', { type: 'button', class: 'ap-textbtn' }, 'Tip again');
+  const thanks = el('div', { class: 'xt-thanks', role: 'status', 'aria-live': 'polite', hidden: true },
+    el('span', { class: 'xt-tick', 'aria-hidden': 'true' }),
+    el('h2', {}, 'Sent. Much thanks. Wow.'),
+    el('p', {}, `Your tip is on its way to @${r.handle}. It shows in your wallet; the network confirms it in a few minutes.`),
+    el('p', { class: 'u-row xt-pad' }, thanksPost, again));
 
   const explain = proven
-    ? el('p', { class: 'xt-explain' }, el('strong', {}, 'Proof: '), `this address signed \u201CI am @${r.handle} on X\u201D, and @${r.handle} posted that proof on X. `,
-        el('a', { href: postUrl(r.handle, r.proof!.post), target: '_blank', rel: 'noopener noreferrer' }, 'See the post'), ' and check it is on @' + r.handle + '\u2019s account.')
-    : el('p', { class: 'xt-explain' }, el('strong', {}, 'Claimed: '), `anyone can make a link with any name, so this is not proven to be @${r.handle}\u2019s address. If you are not sure, ask them on X.`);
+    ? el('div', { class: 'xt-explain', id: 'xt-explain', hidden: true },
+        el('p', {}, el('strong', {}, 'Proof means: '), `this Dogecoin address signed \u201CI am @${r.handle} on X\u201D with its own key, and the X account @${r.handle} posted that proof. Your browser just checked the signature.`),
+        el('p', {}, 'What to check yourself: that the post is on the real @' + r.handle + ' account (look at the name above the post).'),
+        el('p', { class: 'u-row' }, el('a', { class: 'u-btn alt sm', href: postUrl(r.handle, r.proof!.post), target: '_blank', rel: 'noopener noreferrer' }, 'See the post on X'), el('a', { class: 'ap-textbtn', href: `${ROOT}x/proof/app/#${encodeRecord(r)}` }, 'See the full check')))
+    : el('div', { class: 'xt-explain', id: 'xt-explain', hidden: true },
+        el('p', {}, el('strong', {}, 'Claimed means: '), `the link says this is @${r.handle}\u2019s tip jar, but anyone can make a link with any name, so it is not proven.`),
+        el('p', {}, `If you are not sure, ask @${r.handle} on X to confirm the address below, or ask for a link with the green Proof badge.`));
+  badge.addEventListener('click', () => {
+    const open = explain.hidden;
+    explain.hidden = !open;
+    badge.setAttribute('aria-expanded', String(open));
+  });
 
+  const copyAddr = el('button', { type: 'button', class: 'ap-textbtn xt-copy' }, 'Copy address');
+  copyAddr.addEventListener('click', () => void copyWithFlash(copyAddr, r.address));
   const card = el('section', { class: 'u-card xt-card', 'aria-labelledby': 'xt-h1' },
-    tags, who, h1,
-    chipRow,
-    el('div', { class: 'xt-other' }, el('label', { for: 'xt-other', class: 'ap-sr' }, 'Other amount in DOGE'), other, otherState),
-    payHost, thanks,
-    el('div', { class: 'xt-to' }, el('span', {}, 'Goes to this Dogecoin address'), el('code', { class: 'xt-addr' }, r.address)),
-    explain,
+    tags, who, explain, h1,
+    el('div', { id: 'xt-ask' },
+      chipRow,
+      el('div', { class: 'xt-other' }, el('label', { for: 'xt-other', class: 'ap-sr' }, 'Other amount in DOGE'), other, otherState),
+      payHost),
+    thanks,
+    el('div', { class: 'xt-to' }, el('span', {}, 'Goes straight to this Dogecoin address'), el('code', { class: 'xt-addr' }, r.address), copyAddr),
+    el('p', { class: 'xt-fine' }, 'DogeJS never holds the money and takes no fee. You pay from your own wallet.'),
   );
   h1.id = 'xt-h1';
   root.append(card);
@@ -132,12 +155,21 @@ function render(r: XRecord): void {
     w.setAttribute('label', `Tip for @${r.handle}`);
     w.setAttribute('wallet-url', `${ROOT}wallet/app/`);
     const done = (): void => {
+      if (koinu === null) return;
+      thanksPost.href = postIntentUrl({ text: tippedPost(r.handle, fmt(koinu)), url: tipLink(r, BASE) });
       thanks.hidden = false;
+      byId('xt-ask').hidden = true;
+      thanks.scrollIntoView({ block: 'nearest' });
     };
     w.addEventListener('doge-pay:sent', done);
     w.addEventListener('doge-pay:confirmed', done);
     payHost.append(w);
   }
+  again.addEventListener('click', () => {
+    thanks.hidden = true;
+    byId('xt-ask').hidden = false;
+    sync();
+  });
   sync();
 }
 

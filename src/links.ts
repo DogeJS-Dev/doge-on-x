@@ -61,3 +61,9 @@ export function winnersPost(winners: readonly string[], commit: string): string 
   }
   return fitPost(text, true);
 }
+
+/** "I just tipped @name 25 DOGE" for the thank-you step on the tip page (the amount is optional). */
+export function tippedPost(handle: string, doge = ''): string {
+  const amt = doge ? `${doge} DOGE ` : '';
+  return fitPost(`Just tipped @${handle} ${amt}in Dogecoin \u{1F415} Much thanks for the good posts. Wow. #Dogecoin`, true);
+}

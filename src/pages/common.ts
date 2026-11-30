@@ -1,12 +1,13 @@
 /** Shared bits for the X pages: links, the "Post on X" button, image download and copy, address field. */
 import { addressHint, addressNetwork, looksSecret } from '../address.js';
-import { el } from '../../shared/dom.js';
+import { el, flashButton } from '../../shared/dom.js';
 import { toBlob, X_PATH } from '../canvas.js';
-import { postIntentUrl, type PostDraft } from '../intent.js';
+import { postIntentUrl, postMeter, type PostDraft } from '../intent.js';
+import { handleFeedback } from '../handle.js';
 import { DOGEJS_HOST } from '../codec.js';
 import { SITE } from '../links.js';
 
-export { byId, el, clear, copyWithFlash, flashButton, wireDialog, downloadText } from '../../shared/dom.js';
+export { byId, el, clear, copyWithFlash, flashButton, wireDialog, downloadText, downloadBlob } from '../../shared/dom.js';
 
 /** Links point at dogejs.com in production and at this server when testing locally. */
 export const BASE = typeof location !== 'undefined' && location.hostname !== DOGEJS_HOST && location.protocol.startsWith('http') ? location.origin : SITE;
@@ -123,3 +124,93 @@ export function shortDate(ms: number): string {
 /** A test-network demo address that nobody can spend from in real money. */
 export const DEMO_ADDRESS = 'nUCAGGgZEPN1QyknmQe1oAku817bQAFKFt';
 export const DEMO_HANDLE = 'dogejs_demo';
+
+/**
+ * Wires an X username field (the "@" is drawn beside it): spaces, "@", links and invisible characters are cleaned as
+ * people type or paste, a plain hint or a green "Looks good" follows. Calls back with the handle or null.
+ */
+export function handleField(input: HTMLInputElement, state: HTMLElement, onChange: (h: string | null) => void, idle: string): () => string | null {
+  let cur: string | null = null;
+  const run = (): void => {
+    const raw = input.value;
+    const f = handleFeedback(raw);
+    state.classList.remove('u-ok', 'u-bad');
+    if (!raw.trim()) {
+      state.textContent = idle;
+      cur = null;
+    } else if (f.ok) {
+      // show the cleaned name (but never fight the person while they type a partial one)
+      if (input.value !== f.handle) input.value = f.handle;
+      state.textContent = `Looks good: @${f.handle}${f.note ? '. ' + f.note : ''}`;
+      state.classList.add('u-ok');
+      cur = f.handle;
+    } else {
+      state.textContent = f.hint;
+      state.classList.add('u-bad');
+      cur = null;
+      // an "@" or spaces are cleaned even when the rest is not valid yet
+      const c = raw.replace(/\s+/g, '').replace(/^@+/, '');
+      if (c !== raw) input.value = c;
+    }
+    onChange(cur);
+  };
+  input.addEventListener('input', run);
+  run();
+  return () => cur;
+}
+
+/** Sets the numbered progress list (`<ol class="ap-progress">` with `<li><span class="dot"></span>Label</li>`): done steps, then the current one. */
+export function setProgress(ol: HTMLElement, current: number, done: readonly number[] = []): void {
+  Array.from(ol.children).forEach((li, i) => {
+    li.classList.toggle('is-done', done.includes(i) || i < current);
+    li.classList.toggle('is-current', i === current && !done.includes(i));
+    if (i === current) li.setAttribute('aria-current', 'step');
+    else li.removeAttribute('aria-current');
+  });
+}
+
+/** Download and Copy image buttons with the same feedback everywhere: "Saved" / "Copied" / "Use Download instead". */
+export function wireImageButtons(download: HTMLButtonElement, copy: HTMLButtonElement | null, canvas: HTMLCanvasElement, name: string | (() => string)): void {
+  download.addEventListener('click', async () => {
+    try {
+      await downloadCanvas(canvas, typeof name === 'function' ? name() : name);
+      flashButton(download, 'Saved', true);
+    } catch {
+      flashButton(download, 'Could not save', false);
+    }
+  });
+  if (!copy) return;
+  if (!canCopyImage()) copy.hidden = true;
+  copy.addEventListener('click', async () => flashButton(copy, (await copyCanvas(canvas)) ? 'Copied' : 'Use Download instead', true));
+}
+
+/** A live "x / 280" counter for a post (the link counts 23). */
+export function meterText(text: string, urls = 1): { text: string; over: boolean } {
+  const m = postMeter(text, urls);
+  return { text: m.over ? `${-m.left} over the 280 limit` : `${m.used} of ${m.limit} characters`, over: m.over };
+}
+
+/** localStorage that never throws (private windows, blocked storage). */
+export const store = {
+  get(k: string): string | null {
+    try {
+      return localStorage.getItem(k);
+    } catch {
+      return null;
+    }
+  },
+  set(k: string, v: string): void {
+    try {
+      localStorage.setItem(k, v);
+    } catch {
+      /* kept in memory only */
+    }
+  },
+  del(k: string): void {
+    try {
+      localStorage.removeItem(k);
+    } catch {
+      /* none */
+    }
+  },
+};

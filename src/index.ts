@@ -12,3 +12,5 @@ export * from './draw.js';
 export * from './csv.js';
 export * from './links.js';
 export * from './address.js';
+export * from './saved.js';
+export * from './crop.js';
