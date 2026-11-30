@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1 (2026-11-30)
+
+- Depends on the fixed sign-in 0.7.1 build.
+
 ## 0.3.0 (2026-11-30)
 
 - New (pure, tested): `cleanHandleInput` and `handleFeedback` (spaces, "@", profile links and invisible characters are cleaned; long names and bad characters get specific hints); `parsePostUrl` gives specific reasons (profile link, t.co, /i/status, hashtag, other account) and finds the link inside pasted text; `postMeter` (X's 280 count with links as 23); `tippedPost`; `dogeSpeak(..., tone)` with `Tone` 0 mild, 1 classic (unchanged output), 2 very doge; `parseEntries` also reports `blanks` and `invalidCount`; `pushRecent`/`readRecent` (recent lists kept in the browser); crop helpers (`sourceRect`, `drag`, `HEADER`, `parseColor`, `inkOn`); price text understands "euros", "dollars", "bucks", "quid" and a few more presets.

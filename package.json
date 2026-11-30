@@ -1,6 +1,6 @@
 {
   "name": "@dogejs/xkit",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Dogecoin tools for X (x.com) without the X API: tip links, signed address proofs, price cards, doge-speak, profile images and a fair giveaway draw. Static files only.",
   "keywords": [
     "dogecoin",
@@ -61,7 +61,7 @@
   },
   "dependencies": {
     "@dogejs/core": "github:DogeJS-Dev/core#v0.4.1",
-    "@dogejs/signin": "github:DogeJS-Dev/sign-in#v0.7.0",
+    "@dogejs/signin": "github:DogeJS-Dev/sign-in#v0.7.1",
     "@noble/hashes": "1.8.0",
     "qrcode-generator": "^1.4.4"
   },
