@@ -23,6 +23,10 @@ Independent project. Not affiliated with X Corp.
 | `src/canvas.ts`, `src/pages/*` | Browser only: the image kit and one script per page. |
 | `examples/*.mjs` | Runnable examples, each with its recorded output (`*.out`); `examples/header-canvas.html` runs in a browser. |
 
+## New in 0.5.0
+
+The tool pages use the site's maker form system (`fx-` classes in `apps.css`, `/forms.js`): fields with icons, Paste and Scan in address fields, a tick and the short address once accepted, one big main button (a sticky bar on phones) and "More options" with a count. No format changed.
+
 ## New in 0.4.0
 
 Example usernames for docs and pictures: 16 to 30 characters starting with `your_` or `example_` (like `your_handle_goes_here`). X never issues a name longer than 15 characters, so these cannot belong to anyone; the checks accept them (`isHandle`, `isExampleHandle`) and still refuse every other name over 15 characters.

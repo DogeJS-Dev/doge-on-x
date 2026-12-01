@@ -105,6 +105,7 @@ export function addressField(input: HTMLInputElement, state: HTMLElement, onChan
         cur = { ok: true, address: v, network: net };
       } else {
         state.textContent = addressHint(v);
+        state.classList.add('u-bad'); // shown calmly while typing; the form kit makes it red after the field is left
         cur = { ok: false };
       }
     }

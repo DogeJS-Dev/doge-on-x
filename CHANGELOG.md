@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.5.0 (2026-12-01)
+
+### Changed
+- The six tool pages use the shared maker form system (`fx-` classes in `apps.css`, `/forms.js`): fields with icons,
+  "@" inside the username field, Paste and Scan in address fields, a tick and the short address when accepted, the
+  main button as one big button (a sticky bar on phones), "More options" (was "Advanced") with a count, the result
+  boxes with the copy button joined to the output.
+- An unfinished or wrong address now carries `u-bad` on its message line (the words are the same); the form kit shows
+  it calmly while typing and in red after the field is left.
+
+### Unchanged
+- Link, proof and draw formats; saved draws and proofs.
+
 ## 0.4.0 (2026-12-01)
 
 ### Added
