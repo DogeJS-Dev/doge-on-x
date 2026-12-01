@@ -61,7 +61,7 @@
   },
   "dependencies": {
     "@dogejs/core": "github:DogeJS-Dev/core#v0.4.1",
-    "@dogejs/signin": "github:DogeJS-Dev/sign-in#v0.7.1",
+    "@dogejs/signin": "github:DogeJS-Dev/sign-in#v0.7.2",
     "@noble/hashes": "1.8.0",
     "qrcode-generator": "^1.4.4"
   },
