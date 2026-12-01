@@ -4,10 +4,10 @@ import { commitment, draw, encodeCheck, parseEntries, verifyDraw } from '@dogejs
 const seed = '7f3a9c51e2d84b06a1f0c3e5d7b9a2c4e6f8091b3d5f7a9c0e2b4d6f8a1c3e5d'; // newSeed() makes a random one
 console.log('post first:', commitment(seed));      // the fingerprint, posted before entries close
 
-const replies = `@shibe_one wow count me in
-@Shibe_Two
-much want @shibe_three and @shibe_four
-@shibe_one again`;
+const replies = `@example_entrant_one wow count me in
+@Example_Entrant_Two
+much want @example_entrant_three and @example_entrant_four
+@example_entrant_one again`;
 const { entries, duplicates } = parseEntries(replies);
 console.log(entries.map((e) => e.id).join(' '), '| duplicates:', duplicates);
 

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.0 (2026-12-01)
+
+### Added
+- Example usernames: names of 16 to 30 characters that start with `your_` or `example_` (like `your_handle_goes_here`, `example_winner_one`) are accepted by every check (`isHandle`, `parseHandle`, links, proofs, post links, giveaway lists, follow links). X never issues a name longer than 15 characters, so these can never point at a real account. New exports: `isHandle`, `isExampleHandle`, `EXAMPLE_HANDLE_RE`, `EXAMPLE_HANDLE`.
+
+### Changed
+- Real input is checked exactly as before (1 to 15 letters, digits or "_"); any other name over 15 characters is still refused with "X usernames have at most 15 characters".
+- Docs, examples, README, placeholders and screenshots use example names only (no more `dogejs_demo`, `@alice`, `@shibe_one` and the like). The empty-field hint no longer names an account: "Type your X username, the name after @ on your profile."
+- Giveaway hint: "One X username (with @) or Dogecoin address per line."
+- Link, proof and draw formats are unchanged; old links still open.
+
 ## 0.3.1 (2026-11-30)
 
 - Depends on the fixed sign-in 0.7.1 build.

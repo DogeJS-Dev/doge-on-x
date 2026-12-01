@@ -11,7 +11,7 @@
  */
 import { sha256 } from '@noble/hashes/sha256';
 import { addressNetwork } from './address.js';
-import { HANDLE_RE } from './handle.js';
+import { isHandle } from './handle.js';
 
 export const MAX_ENTRIES = 10_000;
 export const MAX_WINNERS = 100;
@@ -74,7 +74,7 @@ export function parseEntries(text: string): ParsedList {
   const whole = (raw: string): Entry | null => {
     if (addressNetwork(raw)) return { id: raw, kind: 'address' };
     const h = raw.replace(/^@/, '');
-    if (HANDLE_RE.test(h) && (raw.startsWith('@') || !/^\d+$/.test(h))) return { id: '@' + h.toLowerCase(), kind: 'handle' };
+    if (isHandle(h) && (raw.startsWith('@') || !/^\d+$/.test(h))) return { id: '@' + h.toLowerCase(), kind: 'handle' };
     return null;
   };
   for (const line of lines.slice(0, MAX_ENTRIES * 2)) {
@@ -84,8 +84,8 @@ export function parseEntries(text: string): ParsedList {
       continue;
     }
     const found: Entry[] = [];
-    for (const m of line.matchAll(/(^|[^A-Za-z0-9_@])@([A-Za-z0-9_]{1,15})(?![A-Za-z0-9_])|\b([1-9A-HJ-NP-Za-km-z]{33,35})\b/g)) {
-      if (m[2]) found.push({ id: '@' + m[2].toLowerCase(), kind: 'handle' });
+    for (const m of line.matchAll(/(^|[^A-Za-z0-9_@])@([A-Za-z0-9_]{1,30})(?![A-Za-z0-9_])|\b([1-9A-HJ-NP-Za-km-z]{33,35})\b/g)) {
+      if (m[2] && isHandle(m[2])) found.push({ id: '@' + m[2].toLowerCase(), kind: 'handle' });
       else if (m[3] && addressNetwork(m[3])) found.push({ id: m[3], kind: 'address' });
     }
     if (found.length) found.forEach(add);

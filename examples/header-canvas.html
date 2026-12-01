@@ -30,7 +30,7 @@ async function drawHeader(canvas, { title, handle }) {
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
 }
 
-drawHeader(document.getElementById('c'), { title: 'Dogecoin accepted here', handle: 'dogejs_demo' }).then((blob) => {
+drawHeader(document.getElementById('c'), { title: 'Dogecoin accepted here', handle: 'your_handle_goes_here' }).then((blob) => {
   const c = document.getElementById('c');
   document.getElementById('out').textContent = `${c.width}x${c.height} ${blob.type} ${blob.size > 10000 ? 'ok' : 'too small'}`;
 });

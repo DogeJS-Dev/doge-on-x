@@ -1,6 +1,6 @@
 {
   "name": "@dogejs/xkit",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Dogecoin tools for X (x.com) without the X API: tip links, signed address proofs, price cards, doge-speak, profile images and a fair giveaway draw. Static files only.",
   "keywords": [
     "dogecoin",

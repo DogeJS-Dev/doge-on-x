@@ -1,20 +1,33 @@
 /** X usernames: 1 to 15 letters, digits or underscores. Shown with "@", compared without case. */
 export const HANDLE_RE = /^[A-Za-z0-9_]{1,15}$/;
 
+/**
+ * Example names for docs, placeholders and pictures: 16 to 30 characters, words of letters joined by "_", starting with
+ * "your_" or "example_" (like "your_handle_goes_here" or "example_winner_one"). X never issues a name longer than
+ * 15 characters, so these can never point at a real person's account. The tools accept them so an example can be
+ * followed to the end; anything else over 15 characters is still refused.
+ */
+export const EXAMPLE_HANDLE_RE = /^(?:your|example)(?:_[a-z]+){2,}$/i;
+export const isExampleHandle = (h: string): boolean => typeof h === 'string' && h.length > 15 && h.length <= 30 && EXAMPLE_HANDLE_RE.test(h);
+/** A handle the tools accept: a real X username (1 to 15 letters, digits, "_") or one of the example names above. */
+export const isHandle = (h: string): boolean => typeof h === 'string' && (HANDLE_RE.test(h) || isExampleHandle(h));
+/** The example name used in placeholders and docs. */
+export const EXAMPLE_HANDLE = 'your_handle_goes_here';
+
 /** Reads what a person typed ("@name", "name", "x.com/name", "https://twitter.com/name") as a handle, or null. */
 export function parseHandle(input: string): string | null {
   if (typeof input !== 'string') return null;
   let t = input.trim();
-  const m = /^(?:https?:\/\/)?(?:www\.|mobile\.)?(?:x|twitter)\.com\/([A-Za-z0-9_]{1,15})\/?(?:[?#].*)?$/i.exec(t);
+  const m = /^(?:https?:\/\/)?(?:www\.|mobile\.)?(?:x|twitter)\.com\/([A-Za-z0-9_]{1,30})\/?(?:[?#].*)?$/i.exec(t);
   if (m) t = m[1] as string;
   if (t.startsWith('@')) t = t.slice(1);
-  return HANDLE_RE.test(t) ? t : null;
+  return isHandle(t) ? t : null;
 }
 
 /** A plain hint for a handle that is not valid yet. */
 export function handleHint(input: string): string {
   const t = input.trim().replace(/^@/, '');
-  if (!t) return 'Type your X username, like @dogejs_demo.';
+  if (!t) return 'Type your X username, the name after @ on your profile.';
   if (/\s/.test(t)) return 'A username has no spaces.';
   if (t.length > 15) return 'X usernames have at most 15 characters.';
   return 'Use only letters, numbers and underscores.';
@@ -50,7 +63,7 @@ export function parsePostUrl(input: string, handle: string): { ok: true; id: str
   if (!['x.com', 'www.x.com', 'mobile.x.com', 'twitter.com', 'www.twitter.com', 'mobile.twitter.com'].includes(host)) return { ok: false, reason: 'Paste a link to a post on x.com.' };
   if (u.protocol !== 'https:' && u.protocol !== 'http:') return { ok: false, reason: 'Paste a link to a post on x.com.' };
   if (u.username || u.password || (u.port && u.port !== '443')) return { ok: false, reason: 'Paste a link to a post on x.com.' };
-  const m = /^\/([A-Za-z0-9_]{1,15})\/status(?:es)?\/([0-9]{1,20})(?:\/(?:photo|video)\/\d)?\/?$/.exec(u.pathname);
+  const m = /^\/([A-Za-z0-9_]{1,30})\/status(?:es)?\/([0-9]{1,20})(?:\/(?:photo|video)\/\d)?\/?$/.exec(u.pathname);
   if (!m) {
     if (/^\/i\/(?:web\/)?status(?:es)?\/\d+/.test(u.pathname)) return { ok: false, reason: 'That link does not show who posted. Open the post and copy its link from the Share menu: it has your name in it.' };
     if (/^\/(?:home|explore|search|notifications|messages|i\/[a-z]+)\/?$/i.test(u.pathname) || u.pathname === '/') return { ok: false, reason: 'That is a page on X, not one post. Open your post, then Share, then Copy link.' };
@@ -58,6 +71,7 @@ export function parsePostUrl(input: string, handle: string): { ok: true; id: str
     if (/^\/hashtag\//i.test(u.pathname)) return { ok: false, reason: 'That is a hashtag page, not one post.' };
     return { ok: false, reason: 'That is not a link to one post. Open your post and copy its link.' };
   }
+  if (!isHandle(m[1] as string)) return { ok: false, reason: 'That is not a link to one post. Open your post and copy its link.' };
   if ((m[1] as string).toLowerCase() === 'i' && handle.toLowerCase() !== 'i') return { ok: false, reason: 'That link does not show who posted. Open the post and copy its link from the Share menu: it has your name in it.' };
   if (!sameHandle(m[1] as string, handle)) return { ok: false, reason: `That post is from @${m[1]}, not @${handle}. Post the proof from @${handle}.` };
   const id = (m[2] as string).replace(/^0+/, '');
@@ -84,7 +98,7 @@ export type HandleFeedback = { ok: true; handle: string; note: string } | { ok: 
 /** One call for the field: the cleaned name (or a plain hint), plus a soft note for names X rarely issues. */
 export function handleFeedback(input: string): HandleFeedback {
   const c = cleanHandleInput(input);
-  if (!c) return { ok: false, hint: 'Type your X username, like @dogejs_demo.' };
+  if (!c) return { ok: false, hint: 'Type your X username, the name after @ on your profile.' };
   const h = parseHandle(c);
   if (!h) {
     if (c.length > 15) return { ok: false, hint: `X usernames have at most 15 characters (this has ${c.length}).` };

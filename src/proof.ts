@@ -15,7 +15,7 @@ import { decodeAddress } from '@dogejs/core/address';
 import { createSignInMessage, verifySignIn, type SignInFields } from '@dogejs/signin/verify';
 import type { Network } from './address.js';
 import { DOGEJS_HOST, MAX_EXPIRES, originOf, sigToUrl, type Proof, type XRecord } from './codec.js';
-import { HANDLE_RE } from './handle.js';
+import { isHandle } from './handle.js';
 
 export const PROOF_PATH = '/x/proof/';
 
@@ -50,7 +50,7 @@ export function checkProof(r: XRecord, allowedHosts: readonly string[] = [DOGEJS
   const p = r.proof;
   if (!p) return { ok: false, reason: 'none' };
   if (!allowedHosts.includes(p.host)) return { ok: false, reason: 'other_site' };
-  if (!HANDLE_RE.test(r.handle)) return { ok: false, reason: 'malformed' };
+  if (!isHandle(r.handle)) return { ok: false, reason: 'malformed' };
   try {
     if (decodeAddress(r.address).type !== 'p2pkh') return { ok: false, reason: 'not_p2pkh' };
   } catch {

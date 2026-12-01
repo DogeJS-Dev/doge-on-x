@@ -49,7 +49,7 @@ function readList(): void {
   clear(notes);
   const ent = byId('entrants');
   if (!listIn.value.trim()) {
-    listState.textContent = 'One @name or Dogecoin address per line. You can paste whole replies: names are picked out.';
+    listState.textContent = 'One X username (with @) or Dogecoin address per line. You can paste whole replies: names are picked out.';
     ent.textContent = '';
   } else {
     ent.textContent = `${entries.length} ${entries.length === 1 ? 'entrant' : 'entrants'}`;

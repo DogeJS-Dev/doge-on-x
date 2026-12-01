@@ -32,8 +32,8 @@ function signed(handle: string, k: { wif: string; address: string }, o: { host?:
 
 describe('handles and post links', () => {
   it('reads handles typed in many ways', () => {
-    expect(parseHandle('@dogejs_demo')).toBe('dogejs_demo');
-    expect(parseHandle(' dogejs_demo ')).toBe('dogejs_demo');
+    expect(parseHandle('@your_handle_goes_here')).toBe('your_handle_goes_here');
+    expect(parseHandle(' your_handle_goes_here ')).toBe('your_handle_goes_here');
     expect(parseHandle('https://x.com/Doge_Fan')).toBe('Doge_Fan');
     expect(parseHandle('twitter.com/abc/')).toBe('abc');
     expect(parseHandle('@')).toBeNull();
@@ -43,39 +43,39 @@ describe('handles and post links', () => {
     expect(parseHandle('n\u00E4me')).toBeNull();
   });
   it('accepts only status links of the same handle', () => {
-    expect(parsePostUrl('https://x.com/dogejs_demo/status/1234567890123456789', 'DogeJS_Demo')).toEqual({ ok: true, id: '1234567890123456789' });
-    expect(parsePostUrl('twitter.com/dogejs_demo/status/42?s=20', 'dogejs_demo')).toEqual({ ok: true, id: '42' });
-    expect(parsePostUrl('https://mobile.twitter.com/dogejs_demo/status/42/photo/1', 'dogejs_demo')).toEqual({ ok: true, id: '42' });
+    expect(parsePostUrl('https://x.com/your_handle_goes_here/status/1234567890123456789', 'Your_Handle_Goes_Here')).toEqual({ ok: true, id: '1234567890123456789' });
+    expect(parsePostUrl('twitter.com/your_handle_goes_here/status/42?s=20', 'your_handle_goes_here')).toEqual({ ok: true, id: '42' });
+    expect(parsePostUrl('https://mobile.twitter.com/your_handle_goes_here/status/42/photo/1', 'your_handle_goes_here')).toEqual({ ok: true, id: '42' });
     const bad = [
-      'https://x.com/someone_else/status/42',
-      'https://x.com.evil.example/dogejs_demo/status/42',
-      'https://evil.example/x.com/dogejs_demo/status/42',
-      'https://x.com/dogejs_demo',
-      'https://x.com/dogejs_demo/status/abc',
+      'https://x.com/example_other_account/status/42',
+      'https://x.com.evil.example/your_handle_goes_here/status/42',
+      'https://evil.example/x.com/your_handle_goes_here/status/42',
+      'https://x.com/your_handle_goes_here',
+      'https://x.com/your_handle_goes_here/status/abc',
       'https://x.com/i/web/status/42',
       'javascript:alert(1)',
-      'https://user:pw@x.com/dogejs_demo/status/42',
-      'https://x.com:8443/dogejs_demo/status/42',
-      'https://x.com/dogejs_demo/status/' + '9'.repeat(21),
-      'ftp://x.com/dogejs_demo/status/42',
+      'https://user:pw@x.com/your_handle_goes_here/status/42',
+      'https://x.com:8443/your_handle_goes_here/status/42',
+      'https://x.com/your_handle_goes_here/status/' + '9'.repeat(21),
+      'ftp://x.com/your_handle_goes_here/status/42',
       '',
     ];
-    for (const b of bad) expect(parsePostUrl(b, 'dogejs_demo').ok, b).toBe(false);
+    for (const b of bad) expect(parsePostUrl(b, 'your_handle_goes_here').ok, b).toBe(false);
   });
 });
 
 describe('link codec', () => {
-  const plain: XRecord = { handle: 'dogejs_demo', address: MAIN, network: 'mainnet' };
+  const plain: XRecord = { handle: 'your_handle_goes_here', address: MAIN, network: 'mainnet' };
   it('round trips a tip link and stays short enough for a profile', () => {
     const f = encodeRecord(plain);
-    expect(f).toBe(`1~dogejs_demo~${MAIN}~${crcHex(`1~dogejs_demo~${MAIN}`)}`);
+    expect(f).toBe(`1~your_handle_goes_here~${MAIN}~${crcHex(`1~your_handle_goes_here~${MAIN}`)}`);
     expect(decodeRecord('#' + f)).toEqual({ ok: true, record: plain });
     const long = { ...plain, handle: 'a'.repeat(15) };
     expect(tipLink(long).length).toBeLessThanOrEqual(90);
     expect(bioLine(long).length).toBeLessThanOrEqual(100);
   });
   it('round trips a proof, and undoes %7E only', () => {
-    const r = signed('dogejs_demo', key(), { post: '1234567890123456789' });
+    const r = signed('your_handle_goes_here', key(), { post: '1234567890123456789' });
     const f = encodeRecord(r);
     expect(decodeRecord(f)).toEqual({ ok: true, record: r });
     expect(decodeRecord(f.replace(/~/g, '%7E'))).toEqual({ ok: true, record: r });
@@ -88,7 +88,7 @@ describe('link codec', () => {
     expect(decodeLink('https://dogejs.com/x/t/')).toEqual({ ok: false, reason: 'malformed' });
     expect(decodeLink('https://dogejs.com/x/t/#')).toEqual({ ok: false, reason: 'empty' });
     expect(decodeLink(tipLink(plain).slice(0, -1))).toEqual({ ok: false, reason: 'malformed' });
-    expect(decodeLink(tipLink(plain).replace('dogejs_demo', 'dogejs_dem0'))).toEqual({ ok: false, reason: 'damaged' });
+    expect(decodeLink(tipLink(plain).replace('your_handle_goes_here', 'dogejs_dem0'))).toEqual({ ok: false, reason: 'damaged' });
     expect(decodeLink(undefined as unknown as string)).toEqual({ ok: false, reason: 'empty' });
   });
   it('signatures convert between base64 and base64url canonically', () => {
@@ -106,15 +106,15 @@ describe('link codec', () => {
       ['', 'empty'],
       ['#', 'empty'],
       [good.slice(0, -1), 'malformed'],
-      [good.replace('dogejs_demo', 'dogejs_demO'), 'damaged'],
+      [good.replace('your_handle_goes_here', 'dogejs_demO'), 'damaged'],
       [good.replace(/^1/, '2'), 'unknown version'],
       ['x' + good, 'malformed'],
       [good + '~', 'malformed'],
       [good + '&utm=1', 'malformed'],
       [good.replace(/~/, '~~'), 'malformed'],
       [resign(`1~dogejs demo~${MAIN}`), 'malformed'],
-      [resign(`1~dogejs_demo~${MAIN.slice(0, -1)}X`), 'bad field'],
-      [resign(`1~dogejs_demo_too_long~${MAIN}`), 'bad field'],
+      [resign(`1~your_handle_goes_here~${MAIN.slice(0, -1)}X`), 'bad field'],
+      [resign(`1~your_handle_goes_here_much_too_long~${MAIN}`), 'bad field'],
       [resign(`1~~${MAIN}`), 'bad field'],
       [good.toUpperCase(), 'malformed'],
       ['1~' + 'a'.repeat(700), 'too long'],
@@ -126,7 +126,7 @@ describe('link codec', () => {
     }
   });
   it('refuses non-canonical proof fields', () => {
-    const r = signed('dogejs_demo', key(), { post: '77' });
+    const r = signed('your_handle_goes_here', key(), { post: '77' });
     const parts = encodeRecord(r).split('~').slice(0, -1);
     const variant = (i: number, v: string) => {
       const p = parts.slice();
@@ -149,7 +149,7 @@ describe('link codec', () => {
 
 describe('proofs (adversarial)', () => {
   const k = key();
-  const good = signed('dogejs_demo', k, { post: '42' });
+  const good = signed('your_handle_goes_here', k, { post: '42' });
   it('accepts a real signature and shows the badge only with a post', () => {
     expect(checkProof(good, HOSTS)).toEqual({ ok: true, signedAt: good.proof?.issued, host: 'dogejs.com' });
     expect(hasProofBadge(good, HOSTS)).toBe(true);
@@ -159,7 +159,7 @@ describe('proofs (adversarial)', () => {
   it('the signed text is the sign-in format with our statement', () => {
     const msg = proofMessage(good as XRecord & { proof: NonNullable<XRecord['proof']> });
     const f = parseSignInMessage(msg);
-    expect(f.statement).toBe(`I am @dogejs_demo on X. My Dogecoin address is ${k.address}.`);
+    expect(f.statement).toBe(`I am @your_handle_goes_here on X. My Dogecoin address is ${k.address}.`);
     expect(f.domain).toBe('dogejs.com');
     expect(f.uri).toBe('https://dogejs.com/x/proof/');
     expect(proofStatement('A', 'B')).toBe('I am @A on X. My Dogecoin address is B.');
@@ -190,7 +190,7 @@ describe('proofs (adversarial)', () => {
     expect(checkProof({ ...good, proof: { ...p, host: '127.0.0.1:9041' } }, HOSTS).ok).toBe(false);
   });
   it('a proof signed on another site is refused, even if valid there', () => {
-    const elsewhere = signed('dogejs_demo', k, { host: 'evil.example' });
+    const elsewhere = signed('your_handle_goes_here', k, { host: 'evil.example' });
     expect(checkProof(elsewhere, ['evil.example']).ok).toBe(true);
     expect(checkProof(elsewhere, HOSTS)).toEqual({ ok: false, reason: 'other_site' });
   });
@@ -206,12 +206,12 @@ describe('proofs (adversarial)', () => {
   });
   it('test network proofs work and are not confused with main network', () => {
     const t = key('testnet');
-    const r = signed('dogejs_demo', t, { network: 'testnet' });
+    const r = signed('your_handle_goes_here', t, { network: 'testnet' });
     expect(checkProof(r, HOSTS).ok).toBe(true);
     expect(checkProof({ ...r, network: 'mainnet' }, HOSTS).ok).toBe(false);
   });
   it('local testing host uses http', () => {
-    const r = signed('dogejs_demo', k, { host: '127.0.0.1:9041' });
+    const r = signed('your_handle_goes_here', k, { host: '127.0.0.1:9041' });
     expect(parseSignInMessage(proofMessage(r as XRecord & { proof: NonNullable<XRecord['proof']> })).uri).toBe('http://127.0.0.1:9041/x/proof/');
     expect(checkProof(r, HOSTS).ok).toBe(true);
   });
@@ -222,25 +222,25 @@ describe('recordFromSignIn (what the sign-in element reports)', () => {
   const issued = new Date(Date.UTC(2026, 10, 28, 12, 0, 0, 5));
   const fieldsFor = (over: Record<string, unknown> = {}) => {
     const msg = createSignInMessage({
-      domain: 'dogejs.com', address: k.address, statement: proofStatement('dogejs_demo', k.address), uri: 'https://dogejs.com/x/proof/', network: 'mainnet',
+      domain: 'dogejs.com', address: k.address, statement: proofStatement('your_handle_goes_here', k.address), uri: 'https://dogejs.com/x/proof/', network: 'mainnet',
       nonce: '0123456789abcdef0123456789abcdef', issuedAt: issued, expirationTime: new Date(issued.getTime() + 600_000), ...over,
     });
     return { address: k.address, fields: parseSignInMessage(msg), signature: signMessage(msg, k.wif) };
   };
   it('turns a good answer into a verifiable record', () => {
-    const r = recordFromSignIn('dogejs_demo', k.address, fieldsFor(), HOSTS);
+    const r = recordFromSignIn('your_handle_goes_here', k.address, fieldsFor(), HOSTS);
     expect(r.ok).toBe(true);
     if (r.ok) expect(checkProof(r.record, HOSTS).ok).toBe(true);
   });
   it('a wallet that picked another address', () => {
-    expect(recordFromSignIn('dogejs_demo', MAIN, fieldsFor(), HOSTS)).toEqual({ ok: false, reason: 'other_address' });
+    expect(recordFromSignIn('your_handle_goes_here', MAIN, fieldsFor(), HOSTS)).toEqual({ ok: false, reason: 'other_address' });
   });
   it('a different statement, uri, or extra fields', () => {
-    expect(recordFromSignIn('dogejs_demo', k.address, fieldsFor({ statement: 'Sign in.' }), HOSTS).ok).toBe(false);
+    expect(recordFromSignIn('your_handle_goes_here', k.address, fieldsFor({ statement: 'Sign in.' }), HOSTS).ok).toBe(false);
     expect(recordFromSignIn('other', k.address, fieldsFor(), HOSTS).ok).toBe(false);
-    expect(recordFromSignIn('dogejs_demo', k.address, fieldsFor({ uri: 'https://dogejs.com/' }), HOSTS).ok).toBe(false);
-    expect(recordFromSignIn('dogejs_demo', k.address, fieldsFor({ requestId: 'x' }), HOSTS).ok).toBe(false);
-    expect(recordFromSignIn('dogejs_demo', k.address, fieldsFor({ expirationTime: new Date(issued.getTime() + 600_500) }), HOSTS).ok).toBe(false);
+    expect(recordFromSignIn('your_handle_goes_here', k.address, fieldsFor({ uri: 'https://dogejs.com/' }), HOSTS).ok).toBe(false);
+    expect(recordFromSignIn('your_handle_goes_here', k.address, fieldsFor({ requestId: 'x' }), HOSTS).ok).toBe(false);
+    expect(recordFromSignIn('your_handle_goes_here', k.address, fieldsFor({ expirationTime: new Date(issued.getTime() + 600_500) }), HOSTS).ok).toBe(false);
   });
 });
 
@@ -258,7 +258,7 @@ describe('post composer links', () => {
     expect(() => postIntentUrl({ text: 'a'.repeat(281) })).toThrow();
     expect(() => postIntentUrl({ text: 'a'.repeat(257), url: 'https://dogejs.com/' })).toThrow();
     expect(() => postIntentUrl({ text: 'ok', url: 'javascript:alert(1)' })).toThrow();
-    expect(followIntentUrl('dogejs_demo')).toBe('https://x.com/intent/follow?screen_name=dogejs_demo');
+    expect(followIntentUrl('your_handle_goes_here')).toBe('https://x.com/intent/follow?screen_name=your_handle_goes_here');
     expect(() => followIntentUrl('a b')).toThrow();
   });
   it('counts like X', () => {
@@ -533,8 +533,8 @@ describe('text', () => {
     expect(clipText('\u{1F415}\u{1F415}\u{1F415}', 2)).toBe('\u{1F415}\u2026');
   });
   it('proof links point at the proof page', () => {
-    const r = signed('dogejs_demo', key());
-    expect(proofLink(r).startsWith('https://dogejs.com/x/proof/#1~dogejs_demo~')).toBe(true);
+    const r = signed('your_handle_goes_here', key());
+    expect(proofLink(r).startsWith('https://dogejs.com/x/proof/#1~your_handle_goes_here~')).toBe(true);
     expect(bioLine(r)).not.toContain(r.proof!.nonce);
   });
 });
@@ -543,14 +543,14 @@ describe('aa6: round AA additions', () => {
   it('cleanHandleInput strips @, urls, spaces and invisible characters', async () => {
     const m = await import('../src/index.js');
     expect(m.cleanHandleInput('  @@Doge Js_demo ')).toBe('DogeJs_demo');
-    expect(m.cleanHandleInput('https://x.com/dogejs_demo?s=20')).toBe('dogejs_demo');
+    expect(m.cleanHandleInput('https://x.com/your_handle_goes_here?s=20')).toBe('your_handle_goes_here');
     expect(m.cleanHandleInput('twitter.com/@name/')).toBe('name');
     expect(m.cleanHandleInput('na​me.')).toBe('name');
     expect(m.cleanHandleInput('')).toBe('');
   });
   it('handleFeedback: ok, too long, bad character, short note', async () => {
     const m = await import('../src/index.js');
-    expect(m.handleFeedback('@dogejs_demo')).toEqual({ ok: true, handle: 'dogejs_demo', note: '' });
+    expect(m.handleFeedback('@your_handle_goes_here')).toEqual({ ok: true, handle: 'your_handle_goes_here', note: '' });
     const s = m.handleFeedback('ab');
     expect(s.ok && s.note).toMatch(/rare/);
     const l = m.handleFeedback('a'.repeat(16));
@@ -583,8 +583,8 @@ describe('aa6: round AA additions', () => {
   });
   it('tippedPost stays under the limit and names the handle', async () => {
     const m = await import('../src/index.js');
-    const t = m.tippedPost('dogejs_demo', '25');
-    expect(t).toContain('@dogejs_demo 25 DOGE');
+    const t = m.tippedPost('your_handle_goes_here', '25');
+    expect(t).toContain('@your_handle_goes_here 25 DOGE');
     expect(m.xLength(t, 1)).toBeLessThanOrEqual(m.OUR_LIMIT);
     expect(m.isBlockedText(t)).toBe(false);
   });
@@ -647,8 +647,37 @@ describe('aa6: round AA additions', () => {
   });
   it('old tip and proof links still decode', async () => {
     const m = await import('../src/index.js');
-    const link = m.encodeRecord({ handle: 'dogejs_demo', address: 'D5gQXhFzicJixd4GXiiJLuZkvq8b4FUwER', network: 'mainnet' });
+    const link = m.encodeRecord({ handle: 'your_handle_goes_here', address: 'D5gQXhFzicJixd4GXiiJLuZkvq8b4FUwER', network: 'mainnet' });
     expect(m.decodeLink('https://dogejs.com/x/t/#' + link)).toMatchObject({ ok: true });
-    expect(m.decodeRecord('#1~dogejs_demo~D5gQXhFzicJixd4GXiiJLuZkvq8b4FUwER~00000000').ok).toBe(false);
+    expect(m.decodeRecord('#1~your_handle_goes_here~D5gQXhFzicJixd4GXiiJLuZkvq8b4FUwER~00000000').ok).toBe(false);
+  });
+});
+
+describe('example handles (af2)', () => {
+  it('accepts only the documented example names over 15 characters', async () => {
+    const x = await import('../src/index.js');
+    for (const ok of ['your_handle_goes_here', 'Your_Handle_Goes_Here', 'example_winner_one', 'example_entrant_twelve']) {
+      expect(x.isHandle(ok), ok).toBe(true);
+      expect(x.parseHandle('@' + ok), ok).toBe(ok);
+      expect(x.handleFeedback('https://x.com/' + ok)).toMatchObject({ ok: true, handle: ok });
+    }
+    // real input is checked exactly as before: at most 15 letters, digits or "_"
+    for (const bad of ['sixteen_chars_ab', 'yourhandlegoeshere', 'your_1_handle_here', 'example_' + 'a_'.repeat(12) + 'b']) {
+      expect(x.parseHandle(bad), bad).toBe(null);
+    }
+    expect(x.parseHandle('dogecoin_fan_15')).toBe('dogecoin_fan_15');
+    expect(x.handleFeedback('sixteen_chars_ab')).toEqual({ ok: false, hint: 'X usernames have at most 15 characters (this has 16).' });
+    expect(x.handleFeedback('')).toMatchObject({ ok: false });
+  });
+  it('round-trips a tip link, a post link and a giveaway list with example names', async () => {
+    const x = await import('../src/index.js');
+    const f = x.encodeRecord({ handle: 'your_handle_goes_here', address: MAIN, network: 'mainnet' });
+    expect(x.decodeRecord(f)).toMatchObject({ ok: true, record: { handle: 'your_handle_goes_here' } });
+    expect(x.parsePostUrl('https://x.com/Your_Handle_Goes_Here/status/42', 'your_handle_goes_here')).toEqual({ ok: true, id: '42' });
+    expect(x.parsePostUrl('https://x.com/sixteen_chars_ab/status/42', 'sixteen_chars_ab').ok).toBe(false);
+    const list = x.parseEntries('@example_winner_one\nexample_winner_two\nthanks @example_entrant_three and @sixteen_chars_abc!\n@real_name');
+    expect(list.entries.map((e) => e.id)).toEqual(['@example_entrant_three', '@example_winner_one', '@example_winner_two', '@real_name']);
+    expect(x.followIntentUrl('your_handle_goes_here')).toBe('https://x.com/intent/follow?screen_name=your_handle_goes_here');
+    expect(() => x.followIntentUrl('sixteen_chars_ab')).toThrow();
   });
 });

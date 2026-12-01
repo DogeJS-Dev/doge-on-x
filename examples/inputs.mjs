@@ -1,7 +1,7 @@
 // Read what people type into a tip-jar form, the way the tip page does.
 import { addressHint, addressNetwork, handleHint, looksSecret, parseHandle } from '@dogejs/xkit';
 
-for (const typed of ['@dogejs_demo', 'https://twitter.com/dogejs_demo/', 'doge js', 'much_too_long_name_here']) {
+for (const typed of ['@your_handle_goes_here', 'https://twitter.com/your_handle_goes_here/', 'doge js', 'much_too_long_name_here']) {
   const h = parseHandle(typed);
   console.log(JSON.stringify(typed), '->', h ?? handleHint(typed));
 }

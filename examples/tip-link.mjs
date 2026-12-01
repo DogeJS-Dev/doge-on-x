@@ -1,7 +1,7 @@
 // Build an X tip-jar link, the bio line, and read the link back.
 import { addressNetwork, bioLine, decodeLink, encodeRecord, parseHandle, tipLink } from '@dogejs/xkit';
 
-const handle = parseHandle('https://x.com/dogejs_demo'); // also "@dogejs_demo" or "dogejs_demo"
+const handle = parseHandle('https://x.com/your_handle_goes_here'); // also "@your_handle_goes_here" or "your_handle_goes_here"
 const address = 'DH5yaieqoZN36fDVciNyRueRGvGLR3mr7L';
 const record = { handle, address, network: addressNetwork(address) }; // "mainnet"
 

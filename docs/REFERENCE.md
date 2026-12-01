@@ -23,6 +23,10 @@ Independent project. Not affiliated with X Corp.
 | `src/canvas.ts`, `src/pages/*` | Browser only: the image kit and one script per page. |
 | `examples/*.mjs` | Runnable examples, each with its recorded output (`*.out`); `examples/header-canvas.html` runs in a browser. |
 
+## New in 0.4.0
+
+Example usernames for docs and pictures: 16 to 30 characters starting with `your_` or `example_` (like `your_handle_goes_here`). X never issues a name longer than 15 characters, so these cannot belong to anyone; the checks accept them (`isHandle`, `isExampleHandle`) and still refuse every other name over 15 characters.
+
 ## New in 0.3.0
 
 Helpers: `cleanHandleInput`, `handleFeedback`, `postMeter`, `tippedPost`, `dogeSpeak(text, round, count, tone)`, `pushRecent`/`readRecent`, crop helpers (`sourceRect`, `drag`, `HEADER`, `parseColor`, `inkOn`); `parseEntries` also returns `blanks` and `invalidCount`. The tool pages got a progress line, saved state on the device (tip jar details, proof steps, saved giveaway draws, price look), a Verify mode for draws, and more. No link, proof or draw format changed. See CHANGELOG.md.
@@ -43,9 +47,9 @@ Full documentation, with the link and proof formats, the draw algorithm and a re
 import { tipLink, decodeLink, addressNetwork } from '@dogejs/xkit';
 
 const address = 'DH5yaieqoZN36fDVciNyRueRGvGLR3mr7L';
-const link = tipLink({ handle: 'dogejs_demo', address, network: addressNetwork(address) });
-// https://dogejs.com/x/t/#1~dogejs_demo~DH5yaieqoZN36fDVciNyRueRGvGLR3mr7L~7a2ff36e
-decodeLink(link); // { ok: true, record: { handle: 'dogejs_demo', address, network: 'mainnet' } }
+const link = tipLink({ handle: 'your_handle_goes_here', address, network: addressNetwork(address) });
+// https://dogejs.com/x/t/#1~your_handle_goes_here~DH5yaieqoZN36fDVciNyRueRGvGLR3mr7L~2805dca7
+decodeLink(link); // { ok: true, record: { handle: 'your_handle_goes_here', address, network: 'mainnet' } }
 ```
 
 Dependencies (already in the repository): `@dogejs/core`, `@dogejs/signin` (verify entry), `@noble/hashes`,
@@ -56,7 +60,7 @@ the developer section of the pages from `examples/`.
 ## Trust model in two sentences
 
 The signature can only be made with the address's key, and anyone's browser checks it against the address and the
-words "I am @name on X". The post on that account shows the account agrees; the pages tell people to check that the
+words "I am @your_handle_goes_here on X". The post on that account shows the account agrees; the pages tell people to check that the
 post is really on that account, because X shows a post under any name in the URL.
 
 See `docs/EXTENSION-PLAN.md` for the future browser extension.

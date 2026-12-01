@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 
 const sha = (data) => createHash('sha256').update(data).digest();
 const seed = '7f3a9c51e2d84b06a1f0c3e5d7b9a2c4e6f8091b3d5f7a9c0e2b4d6f8a1c3e5d';
-const ids = ['@shibe_four', '@shibe_one', '@shibe_three', '@shibe_two']; // cleaned: "@" + lower case, de-duplicated
+const ids = ['@example_entrant_four', '@example_entrant_one', '@example_entrant_three', '@example_entrant_two']; // cleaned: "@" + lower case, de-duplicated
 const count = 2;
 
 ids.sort();                                                       // code-unit order

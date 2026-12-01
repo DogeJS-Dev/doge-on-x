@@ -123,7 +123,7 @@ export function shortDate(ms: number): string {
 
 /** A test-network demo address that nobody can spend from in real money. */
 export const DEMO_ADDRESS = 'nUCAGGgZEPN1QyknmQe1oAku817bQAFKFt';
-export const DEMO_HANDLE = 'dogejs_demo';
+export const DEMO_HANDLE = 'your_handle_goes_here';
 
 /**
  * Wires an X username field (the "@" is drawn beside it): spaces, "@", links and invisible characters are cleaned as

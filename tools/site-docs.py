@@ -35,11 +35,11 @@ def hl(src, lang):
 
 def code(src, lang='JavaScript', copy=True):
     btn = '<button type="button">Copy</button>' if copy else ''
-    return f'<div class="u-code"><div class="bar"><span>{lang}</span>{btn}</div><pre><code>{hl(src.rstrip(), lang)}</code></pre></div>'
+    return f'<div class="u-code"><div class="bar"><span>{lang}</span>{btn}</div><pre tabindex="0"><code>{hl(src.rstrip(), lang)}</code></pre></div>'
 
 
 def output(src):
-    return f'<div class="u-code xk-outcode"><div class="bar"><span>Output</span></div><pre><code>{E(src.rstrip())}</code></pre></div>'
+    return f'<div class="u-code xk-outcode"><div class="bar"><span>Output</span></div><pre tabindex="0"><code>{E(src.rstrip())}</code></pre></div>'
 
 
 def example(name, title, intro, file_label=None):
@@ -75,7 +75,7 @@ REF = {
         ('crcHex(s)', 'string', 'CRC-32 of the UTF-8 bytes of <code>s</code> as 8 lowercase hex digits: the last field of a link. Catches cut or garbled links; it is not a signature.'),
     ],
     'handle': [
-        ('parseHandle(input)', 'string | null', 'Reads "@name", "name", "x.com/name" or "https://twitter.com/name" as a handle (1 to 15 of A-Z a-z 0-9 _), or null.'),
+        ('parseHandle(input)', 'string | null', 'Reads "@your_handle_goes_here", "your_handle_goes_here", "x.com/your_handle_goes_here" or "https://twitter.com/your_handle_goes_here" as a handle (1 to 15 of A-Z a-z 0-9 _), or null. Example names longer than 15 characters that start with your_ or example_ (like your_handle_goes_here) are also accepted: X never issues them, so docs can use them safely.'),
         ('handleHint(input)', 'string', 'A plain sentence saying what is wrong with a handle that is not valid yet.'),
         ('sameHandle(a, b)', 'boolean', 'Compares two handles without case, as X does.'),
         ('profileUrl(handle)', 'string', '<code>https://x.com/&lt;handle&gt;</code>'),
@@ -148,7 +148,7 @@ REF = {
         ('newSeed(rand?)', 'string', '32 random bytes as 64 hex characters (crypto.getRandomValues).'),
         ('commitment(seed)', 'string', 'The fingerprint to post first: SHA-256 of the 64 hex characters (as <code>printf %s SEED | sha256sum</code>).'),
         ('revealMatches(seed, commit)', 'boolean', 'Does a revealed seed match the posted fingerprint?'),
-        ('parseEntries(text)', '{ entries, invalid, duplicates }', 'One entry per line, or every @name and address found in a pasted reply; handles lower-cased with "@"; de-duplicated; sorted.'),
+        ('parseEntries(text)', '{ entries, invalid, duplicates }', 'One entry per line, or every @username and address found in a pasted reply; handles lower-cased with "@"; de-duplicated; sorted.'),
         ('listFingerprint(entries)', 'string', 'SHA-256 of the sorted ids joined with "\\n".'),
         ('draw(seed, entries, count)', '{ winners, listHash, commit }', 'Deterministic, order-independent draw (see the algorithm above). At most 100 winners.'),
         ('verifyDraw({ seed, entries, count, commit?, listPrefix? })', 'DrawCheck', 'Re-runs a draw like a checker and compares the seed and list fingerprints. Never throws. New in 0.2.0.'),
@@ -179,7 +179,7 @@ def ref(mods):
 # ---------------------------------------------------------------- shared prose
 INSTALL = ('<p>The package is <code>@dogejs/xkit</code>. It is not on npm yet: install it from its repository tag, then import the helpers. '
            'They are plain functions with no DOM at module level, so they run in Node 20+, in browsers and in workers.</p>'
-           + code('npm install github:DogeJS-Dev/doge-on-x#v0.2.0', 'Shell')
+           + code('npm install github:DogeJS-Dev/doge-on-x#v0.4.0', 'Shell')
            + code("import { tipLink, decodeLink, checkProof, draw, postIntentUrl } from '@dogejs/xkit';"))
 
 SELFHOST = (f'<p>Everything is static files. The page scripts are built from <a href="{REPO}">DogeJS-Dev/doge-on-x</a>; the HTML and CSS of the pages '
@@ -239,11 +239,11 @@ def read(name):
 
 
 TIP_OUT = read('tip-link.out').splitlines()
-FRAG = TIP_OUT[0]  # 1~dogejs_demo~DH5y...~7a2ff36e
+FRAG = TIP_OUT[0]  # 1~your_handle_goes_here~DH5y...~2805dca7
 
 LINK_FIELDS = table(['Field', 'Value', 'Rule'], [
     ['1', c('1'), 'Format version. A newer version is refused with "made by a newer version of this page".'],
-    ['2', c('handle'), '1 to 15 of A-Z a-z 0-9 _. Case is kept: it is part of the signed text.'],
+    ['2', c('handle'), '1 to 15 of A-Z a-z 0-9 _ (or an example name such as your_handle_goes_here, which X never issues). Case is kept: it is part of the signed text.'],
     ['3', c('address'), 'A Dogecoin address, main or test network (checksum checked).'],
     ['4', c('host'), 'Proof only. Empty for dogejs.com, otherwise the host[:port] the proof was signed on.'],
     ['5', c('nonce'), 'Proof only. 16 to 128 letters or digits from the sign-in challenge.'],
@@ -257,7 +257,7 @@ LINK_FIELDS = table(['Field', 'Value', 'Rule'], [
 ADVERSARIAL = table(['Attempt', 'What happens'], [
     ['Another key signs the same text', 'bad_signature: the signature recovers another address.'],
     ['Same signature, handle changed (even only its case)', 'bad_signature: the rebuilt text differs.'],
-    ['A real proof for @alice replayed as @bob', 'bad_signature.'],
+    ['A real proof for @example_owner_one replayed as @example_owner_two', 'bad_signature.'],
     ['Time, nonce, expiry or host changed in the link', 'bad_signature (or the CRC refuses the link first).'],
     ['A valid proof signed for another website', 'other_site: only dogejs.com (and the page\'s own host) are accepted.'],
     ['Mangled or non-canonical signature, extra characters', 'Refused when the link is read; checkProof never throws.'],
@@ -287,7 +287,7 @@ HOW_API = (
 DRAW_ALGO = (
     '<ol><li><strong>Commit.</strong> The page makes a random 32-byte seed and shows only its fingerprint, SHA-256 of the seed\'s 64 hex characters. '
     'The host posts the fingerprint before entries close, so the seed is fixed before anyone knows the list.</li>'
-    '<li><strong>Draw.</strong> Entries are cleaned (<code>@name</code> lower case, or an address), de-duplicated and sorted, so the order they were pasted in does not matter. '
+    '<li><strong>Draw.</strong> Entries are cleaned (<code>@username</code> in lower case, or an address), de-duplicated and sorted, so the order they were pasted in does not matter. '
     'The list fingerprint is SHA-256 of the ids joined with "\\n". The key is SHA-256 of <code>seed + "\\n" + list fingerprint</code>. '
     'A stream of 32-bit numbers comes from SHA-256(key || counter), counter as 4 big-endian bytes, starting at 0. '
     'Position <code>i</code> takes <code>i + below(n - i)</code> (partial Fisher-Yates), where <code>below(n)</code> rejects numbers at or above '
@@ -321,9 +321,9 @@ def page_hub():
         ('d-link', 'The link format', '<p>Tip links and proofs are text after <code>#</code>, fields joined with <code>~</code> (never in a handle, address, host or base64url):</p>'
          + code('1~<handle>~<address>~<check>                                               a tip link\n1~<handle>~<address>~<host>~<nonce>~<issued>~<expires>~<sig>~<post>~<check>   with a proof', 'Text', False)
          + LINK_FIELDS
-         + '<h3>Worked example</h3><p>For <code>@dogejs_demo</code> and <code>DH5yaieqoZN36fDVciNyRueRGvGLR3mr7L</code>: the body is '
-         f'<code>1~dogejs_demo~DH5yaieqoZN36fDVciNyRueRGvGLR3mr7L</code>, its CRC-32 is <code>{FRAG.split("~")[-1]}</code>, so the fragment is <code>{E(FRAG)}</code> '
-         f'and the link is <code>https://dogejs.com/x/t/#{E(FRAG)}</code> (about 85 characters, short enough for a bio).</p>'
+         + '<h3>Worked example</h3><p>For <code>@your_handle_goes_here</code> and <code>DH5yaieqoZN36fDVciNyRueRGvGLR3mr7L</code>: the body is '
+         f'<code>1~your_handle_goes_here~DH5yaieqoZN36fDVciNyRueRGvGLR3mr7L</code>, its CRC-32 is <code>{FRAG.split("~")[-1]}</code>, so the fragment is <code>{E(FRAG)}</code> '
+         f'and the link is <code>https://dogejs.com/x/t/#{E(FRAG)}</code> (about {len("https://dogejs.com/x/t/#" + FRAG) // 5 * 5} characters, short enough for a bio).</p>'
          '<p>Every value has exactly one spelling, so a link cannot be "the same but different". Links over 600 characters, other characters, '
          'a wrong count of fields or a wrong check are refused as a whole; nothing from them is used. Some apps write <code>~</code> as <code>%7E</code>: that is the only escape undone.</p>'),
         ('d-proof', 'Proofs: format, checks and trust', '<p>A proof is a <a href="../signin/">Sign in with Doge</a> message whose statement is exactly '
@@ -333,7 +333,7 @@ def page_hub():
            '<li>Rebuild the exact text above from the fields: domain, address, statement, URI <code>https://&lt;host&gt;/x/proof/</code>, network, nonce, issued and expiry times.</li>'
            '<li>Verify the signature against the address with <code>verifySignIn</code> at the signing time (the expiry only limited the wallet request).</li>'
            '<li>Show the badge only when the signature checks and the link names the post that carries it.</li></ol>'
-           '<h3>Trust model</h3><p>The signature can only be made with the address\'s key, and it ties the address to the words "I am @name on X". '
+           '<h3>Trust model</h3><p>The signature can only be made with the address\'s key, and it ties the address to the words "I am @your_handle_goes_here on X". '
            'The post on that account shows the account agrees. X shows a post under <code>/&lt;any name&gt;/status/&lt;id&gt;</code>, so the pages tell readers to open the post and check it is on that account. '
            'A proof says who controlled the address and the account when it was signed; it says nothing about later.</p>'
            '<h3>Adversarial cases covered by the tests</h3>' + ADVERSARIAL),
@@ -376,7 +376,7 @@ def tool_page(key, shots, intro, how, use, ex, mods, faqs, extra_links):
 
 def page_tip():
     return tool_page('tip', [
-        ph('x-tip-form', 'The tip-jar form on a phone: X username dogejs_demo and a Dogecoin address, both with green checks.', 'Type your username and address'),
+        ph('x-tip-form', 'The tip-jar form on a phone: X username your_handle_goes_here and a Dogecoin address, both with green checks.', 'Type your username and address'),
         ph('x-tip-result', 'The result: a bio line to copy and a black Post on X button to pin a tip post.', 'Copy the bio, pin post'),
         ph('x-t-page', 'The tip page fans open: the X account, amounts 10 to 100 DOGE and a Tip 25 DOGE button.', 'What your fans will see'),
         ph('x-tip-compose', 'An illustration of a post box with the tip post and link filled in and a Post button.', 'X opens with the post'),
@@ -405,7 +405,7 @@ def page_tip():
 def page_proof():
     return tool_page('proof', [
         ph('x-proof-sign', 'Step 1 of the proof page on a phone: the X username and address, and a Sign with my wallet button.', 'Sign once with your wallet'),
-        ph('x-proof-compose', 'An illustration of a post box with the proof post: @dogejs_demo owns the Dogecoin address..., with the proof link.', 'Post the proof from X'),
+        ph('x-proof-compose', 'An illustration of a post box with the proof post: @your_handle_goes_here owns the Dogecoin address..., with the proof link.', 'Post the proof from X'),
         ph('x-proof-check', 'The check view: a green check, Signed by this address, the X account, the address and the date.', 'Anyone checks it in browser'),
         ph('x-t-proof', 'The tip page with a green Proof badge next to the X account.', 'Green Proof badge on tips'),
     ], ('Proofs for developers', 'The signed message, how a proof is checked, the trust model and the cases it refuses.'),
@@ -416,7 +416,7 @@ def page_proof():
         '<li><strong>Check.</strong> Anyone who opens the proof link gets the check view: the page rebuilds the text and verifies the signature in their browser.</li></ol>'
         '<p>The message, the check steps, the trust model and the adversarial cases are on the <a href="../#d-proof">developer page</a>; the signed text looks like this:</p>'
         + code(read('proof.out').split('{')[0], 'Text', False)
-        + '<h3>Trust model</h3><p>The signature ties the address to the words "I am @name on X"; the post on that account shows the account agrees. '
+        + '<h3>Trust model</h3><p>The signature ties the address to the words "I am @your_handle_goes_here on X"; the post on that account shows the account agrees. '
           'X shows a post under any name in its URL, so the check view links the post and asks readers to confirm it is on that account.</p>' + ADVERSARIAL,
         '<p>Check proof links in your own app or bot with <code>decodeLink</code> and <code>checkProof</code>, or without xkit with <code>@dogejs/signin</code> alone (third example).</p>',
         [('proof.mjs', 'Create and verify a proof with a test key', 'Signs the proof text with a throwaway test-network key, as a wallet would, then checks it and a tampered copy.'),
@@ -478,7 +478,7 @@ def page_wow():
 
 def page_profile():
     return tool_page('profile', [
-        br('x-card-header', 'A Night header: Dogecoin accepted here with the coin, @dogejs_demo and a QR code to the tip page.', 'A header for your profile', (1200, 400)),
+        br('x-card-header', 'A Night header: Dogecoin accepted here with the coin, @your_handle_goes_here and a QR code to the tip page.', 'A header for your profile', (1200, 400)),
         ph('x-profile-avatar', 'The avatar section on a phone: a round photo with a gold Dogecoin ring and a Download avatar button.', 'Your photo with coin ring'),
         ph('x-profile-compose', 'An illustration of a post box with the new-header text and the header attached.', 'Show the new look off'),
     ], ('The header kit for developers', 'What the images are, how they are drawn in the browser, and what the QR code holds.'),

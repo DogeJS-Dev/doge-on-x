@@ -20,7 +20,7 @@
  */
 import { addressNetwork, type Network } from './address.js';
 import { crcHex } from './crc.js';
-import { HANDLE_RE } from './handle.js';
+import { isHandle } from './handle.js';
 
 export const VERSION = '1';
 export const MAX_FRAGMENT = 600;
@@ -74,7 +74,7 @@ export function originOf(host: string): string {
 }
 
 export function encodeRecord(r: XRecord): string {
-  if (!HANDLE_RE.test(r.handle)) throw new Error('bad handle');
+  if (!isHandle(r.handle)) throw new Error('bad handle');
   if (addressNetwork(r.address) !== r.network) throw new Error('bad address');
   const parts = [VERSION, r.handle, r.address];
   if (r.proof) {
@@ -108,7 +108,7 @@ export function decodeRecord(fragment: string): Decoded {
   if (!/^[0-9a-f]{8}$/.test(check)) return { ok: false, reason: 'malformed' };
   if (crcHex(body) !== check) return { ok: false, reason: 'damaged' };
   const [, handle, address] = parts as [string, string, string];
-  if (!HANDLE_RE.test(handle)) return { ok: false, reason: 'bad field' };
+  if (!isHandle(handle)) return { ok: false, reason: 'bad field' };
   const network = addressNetwork(address);
   if (!network || address !== address.trim()) return { ok: false, reason: 'bad field' };
   const record: XRecord = { handle, address, network };

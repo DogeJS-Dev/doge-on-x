@@ -3,6 +3,7 @@
  * the person reviews it and presses Post. They cannot attach images.
  */
 import { graphemes } from './text.js';
+import { isHandle } from './handle.js';
 
 export const POST_LIMIT = 280;
 /** X counts every link as 23 characters (it wraps them in t.co). */
@@ -54,7 +55,7 @@ export function postIntentUrl(d: PostDraft): string {
 
 /** https://x.com/intent/follow?screen_name=... */
 export function followIntentUrl(handle: string): string {
-  if (!/^[A-Za-z0-9_]{1,15}$/.test(handle)) throw new Error('bad handle');
+  if (!isHandle(handle)) throw new Error('bad handle');
   return `https://x.com/intent/follow?screen_name=${handle}`;
 }
 

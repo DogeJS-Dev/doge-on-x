@@ -2,7 +2,7 @@
 import { createSignInMessage, verifySignIn } from '@dogejs/signin/verify';
 import { decodeLink } from '@dogejs/xkit';
 
-const link = process.argv[2] ?? 'https://dogejs.com/x/proof/#1~dogejs_demo~njrsdYxFzKyVfywip6LGRm6fYqTBRUi2wy~~a1b2c3d4e5f60718293a4b5c6d7e8f90~1795881600000~600~H_EF9XQXmhSgxCFpD2jQ_arIQSkqmGfMGA50NUDzT259FLyo78rToNq5UBZ028udhvZp7od_uh9qJavQQJnaT_M~1862001234567890123~df7483fa';
+const link = process.argv[2] ?? 'https://dogejs.com/x/proof/#1~your_handle_goes_here~njrsdYxFzKyVfywip6LGRm6fYqTBRUi2wy~~a1b2c3d4e5f60718293a4b5c6d7e8f90~1795881600000~600~H5leXNWcUQ60BfOjclVK1W0KLOUcAAa9R33AdZm87RlCD0QbDURV3QrWSeX4zjDyYe90-vNCE4MHJfIqoJLYhHY~1862001234567890123~0f7663fa';
 const d = decodeLink(link);
 if (!d.ok || !d.record.proof) throw new Error('not a proof link: ' + (d.ok ? 'no signature' : d.reason));
 const r = d.record;

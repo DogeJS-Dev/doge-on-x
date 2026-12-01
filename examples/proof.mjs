@@ -10,7 +10,7 @@ const wif = encodeWif(priv, { network: net });
 const address = p2pkhAddress(getPublicKey(priv), net);
 
 const record = {
-  handle: 'dogejs_demo', address, network: 'testnet',
+  handle: 'your_handle_goes_here', address, network: 'testnet',
   proof: { host: 'dogejs.com', nonce: 'a1b2c3d4e5f60718293a4b5c6d7e8f90', issued: Date.UTC(2026, 10, 28, 16, 0, 0), expires: 600, signature: '', post: '' },
 };
 const message = proofMessage(record);            // the exact text the wallet signs
@@ -24,4 +24,4 @@ const link = proofLink(record);
 console.log(link.length, hasProofBadge(decodeLink(link).record));
 
 // Change one letter of the handle: the same signature no longer matches.
-console.log(checkProof({ ...record, handle: 'dogejs_dem0' }));
+console.log(checkProof({ ...record, handle: 'your_handle_goes_there' }));

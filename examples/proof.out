@@ -1,7 +1,7 @@
 dogejs.com wants you to sign in with your Dogecoin address:
 njrsdYxFzKyVfywip6LGRm6fYqTBRUi2wy
 
-I am @dogejs_demo on X. My Dogecoin address is njrsdYxFzKyVfywip6LGRm6fYqTBRUi2wy.
+I am @your_handle_goes_here on X. My Dogecoin address is njrsdYxFzKyVfywip6LGRm6fYqTBRUi2wy.
 
 URI: https://dogejs.com/x/proof/
 Version: 1
@@ -11,5 +11,5 @@ Issued At: 2026-11-28T16:00:00.000Z
 Expiration Time: 2026-11-28T16:10:00.000Z
 { ok: true, signedAt: 1795881600000, host: 'dogejs.com' }
 false
-245 true
+255 true
 { ok: false, reason: 'bad_signature' }
