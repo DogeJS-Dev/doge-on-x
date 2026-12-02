@@ -53,7 +53,7 @@ function make(): void {
       chosen = l;
       void render();
     });
-    list.append(el('li', {}, radio, el('label', { for: id }, l)));
+    list.append(el('li', { role: 'none' }, radio, el('label', { for: id }, l)));
   });
   out.hidden = false;
   void render();

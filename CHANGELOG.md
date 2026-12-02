@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.0 (2026-12-01)
+
+### Changed
+- The six tool pages have Simple | Advanced (from `/forms.js`): Simple asks one question per screen with Doge and a
+  green progress bar (tip 2 steps, proof 3, price 1, wow 2, profile 3, giveaway 3); Advanced shows every setting on
+  the page (the "More options" sections inline). Giveaway check links and proof check links open as before.
+- Doge-speak lines: each list item has `role="none"` inside the radio group (an axe "listitem" finding).
+- No format changed; the bundles other than `x-wow.js` are byte-identical.
+
 ## 0.5.0 (2026-12-01)
 
 ### Changed

@@ -23,6 +23,10 @@ Independent project. Not affiliated with X Corp.
 | `src/canvas.ts`, `src/pages/*` | Browser only: the image kit and one script per page. |
 | `examples/*.mjs` | Runnable examples, each with its recorded output (`*.out`); `examples/header-canvas.html` runs in a browser. |
 
+## New in 0.6.0
+
+Each tool opens in Simple (one question per screen) with a switch to Advanced (everything on one page). No format changed.
+
 ## New in 0.5.0
 
 The tool pages use the site's maker form system (`fx-` classes in `apps.css`, `/forms.js`): fields with icons, Paste and Scan in address fields, a tick and the short address once accepted, one big main button (a sticky bar on phones) and "More options" with a count. No format changed.
